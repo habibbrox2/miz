@@ -18,13 +18,20 @@ SpecWeft is a local-first, free-first development control system that turns soft
 - The orchestrator and security/approval engine are independent of MyDesktopMcpServer.
 - Local-first operation and free-first model usage.
 
-## Current project status
-- Phase 0 environment audit: performed on ALIF-HOME.
-- Phase 1 shared instruction framework: initial files created; CLI loading smoke tests remain.
-- Phase 4 security architecture: Windows execution-boundary, task workspace/broker, approval-protocol, resource-feasibility, and security-test-plan designs documented; no enforcement implementation exists yet.
-- BIOS virtualization settings remain unconfirmed. Windows Sandbox and Hyper-V role were read-only confirmed Disabled; Virtual Machine Platform is Enabled.
-- Codex Desktop permission experiment: a scoped temporary file write completed without a visible pre-write approval prompt while Ask for approval was selected. Treat the native UI mode as insufficient evidence of SpecWeft enforcement; see docs/architecture/security-model.md.
-- Orchestrator, approval dashboard, OS-level enforcement, adapters, and automated verification: not implemented yet.
+## Current project status (MVP release)
+
+- Phase 0 environment audit: performed on ALIF-HOME (see docs/baseline-report-2026-12-09.md).
+- Phase 1 shared instruction framework: complete (AGENTS.md, CLAUDE.md, usage-limits policy; CLI smoke tests passed).
+- Phase 2 contracts in code: implemented (state machine, blueprint schema, policy/approval types, workspace types, agent adapter contract).
+- Phase 3 core orchestrator: implemented (task manager, persistence, event handler, recovery, composition root).
+- Phase 4 OpenCode adapter: implemented (argument-array launch, detect, version, cancel, session tracker).
+- Phase 5 approval brokers: implemented (file-write + terminal approval, nonce binding, expiry, single-use, audit log, policy engine).
+- Phase 6 Windows isolation probe: implemented (read-only capability probe; no Sandbox/Hyper-V/BIOS/ACL changes).
+- Phase 7 OpenCode integration: implemented (MCP stdio server for OpenCode Desktop).
+- Phase 8 verification engine + security tests: implemented (92 tests passing).
+- Phase 9 release docs: implemented (installation, configuration, user guide, troubleshooting, test report, release notes, known limitations).
+
+**Security posture:** This MVP does **not** implement OS-level execution-boundary enforcement. Agents run with the interactive user's full privileges. Do not run untrusted agents with write or terminal access until OS isolation is implemented and tested. See docs/known-limitations.md.
 
 ## Start here
 1. [Shared agent instructions](AGENTS.md)
@@ -44,12 +51,12 @@ SpecWeft is a local-first, free-first development control system that turns soft
 
 ## Repository structure
 - assets/branding — SVG logo and app icon
-- docs/architecture, docs/specifications, docs/workflows
-- policies
-- schemas — planned machine-readable contracts
-- skills — planned reusable task skills
-- src — future implementation
-- tests — planned tests
+- docs/ — architecture, specifications, workflows, release docs (installation, configuration, user guide, troubleshooting, test report, release notes, known limitations)
+- policies/ — usage and quota limits
+- schemas/ — planned machine-readable contracts (blueprint schema implemented in src/blueprint/schema.ts)
+- skills/ — OpenCode skill definitions (task guidance for agents)
+- src/ — implementation (core, blueprint, agents, security, workspace, verification, mcp)
+- tests/ — unit tests (92 passing)
 
 ## Important status convention
 Documentation describes intended architecture unless explicitly marked implemented and verified. Markdown instructions are not an enforcement boundary; OS-level controls and sandboxing are required before running untrusted agents with write or terminal access.
