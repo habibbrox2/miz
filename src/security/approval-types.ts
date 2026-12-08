@@ -79,7 +79,7 @@ export interface CreateApprovalInput {
   readonly expectedTargetState?: string;
   readonly purpose: string;
   readonly riskSummary: string;
-  readonly ttlMs: number;
+  readonly ttlMs?: number;
 }
 
 /** Decision lifecycle: proposed -> pending -> approved | denied | expired -> consumed | cancelled */
