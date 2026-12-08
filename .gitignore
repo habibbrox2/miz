@@ -1,0 +1,31 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build / output
+dist/
+build/
+*.tsbuildinfo
+
+# Runtime artifacts (SpecWeft task workspaces, approvals, logs)
+runtime/
+quarantine/
+
+# Logs / environment
+*.log
+*.log.*
+.env
+.env.local
+.env.*.local
+npm-debug.log*
+
+# Test coverage
+coverage/
+.nyc_output/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store

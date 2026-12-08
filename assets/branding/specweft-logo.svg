@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" role="img" aria-labelledby="title desc">
+  <title id="title">SpecWeft logo</title>
+  <desc id="desc">A cyan, blue and violet woven ribbon S mark with a code symbol, followed by the SpecWeft wordmark.</desc>
+  <defs>
+    <linearGradient id="ribbonA" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#22D3EE"/><stop offset=".52" stop-color="#2563EB"/><stop offset="1" stop-color="#7C3AED"/>
+    </linearGradient>
+    <linearGradient id="ribbonB" x1="1" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#06B6D4"/><stop offset=".55" stop-color="#2563EB"/><stop offset="1" stop-color="#9333EA"/>
+    </linearGradient>
+    <linearGradient id="word" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#22D3EE"/><stop offset=".55" stop-color="#3B82F6"/><stop offset="1" stop-color="#A855F7"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(28 24)">
+    <path d="M42 78C42 39 75 12 119 12h88c32 0 55 18 55 45 0 18-10 32-27 44l-42 28-30-43 40-27h-83c-16 0-25 8-25 20 0 8 5 15 15 21l105 63c25 15 38 36 38 61 0 40-34 67-80 67h-92c-35 0-61-20-61-49 0-19 11-35 30-48l43-29 30 43-41 28h88c17 0 27-8 27-20 0-9-6-16-18-23L78 130C54 116 42 98 42 78Z" fill="url(#ribbonA)"/>
+    <path d="M72 116 113 88l31 44-41 28c-10 7-15 13-15 21 0 12 10 20 27 20h85l-40 27H70c-19-12-28-28-28-47 0-25 11-44 30-58Z" fill="url(#ribbonB)" opacity=".98"/>
+    <path d="m112 91 20-17 31 43-20 15Z" fill="#07152E" opacity=".96"/>
+    <g fill="none" stroke="#F1F5F9" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m113 116-20 20 20 20"/><path d="m181 116 20 20-20 20"/><path d="m160 108-18 56"/>
+    </g>
+  </g>
+  <text x="355" y="153" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="116" font-weight="750" letter-spacing="-5" fill="#F8FAFC">Spec<tspan fill="url(#word)">Weft</tspan></text>
+  <text x="363" y="211" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="27" font-weight="500" letter-spacing=".5" fill="#CBD5E1">AI Development Blueprint &amp; Orchestration System</text>
+  <text x="365" y="265" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="25" font-weight="650" letter-spacing="3" fill="#22D3EE">PLAN. BUILD. VERIFY. DELIVER.</text>
+</svg>
