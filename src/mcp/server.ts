@@ -17,6 +17,7 @@ import {
 import { SqlPersistence } from "../core/persistence.js";
 import { EventHandler } from "../core/event-handler.js";
 import { TaskManager } from "../core/task-manager.js";
+import { GitService } from "../core/git-service.js";
 import { ApprovalManager } from "../security/approval-manager.js";
 import { OpencodeIntegration } from "./opencode-integration.js";
 
@@ -26,6 +27,7 @@ async function main() {
 
   const events = new EventHandler();
   const taskManager = new TaskManager({ persistence, events });
+  const gitService = new GitService();
   const approvalManager = new ApprovalManager({
     persistence,
     policyVersion: "1.0",
@@ -33,6 +35,7 @@ async function main() {
   });
   const integration = new OpencodeIntegration({
     taskManager,
+    gitService,
     approvalManager,
   });
 

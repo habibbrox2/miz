@@ -5,18 +5,20 @@
  * cleanest documented integration; it must be part of SpecWeft, not MyDesktopMcpServer."
  *
  * Exposes SpecWeft operations as MCP tools so the user can manage workflows through
- * OpenCode Desktop. All protected operations (file writes, terminal commands) require
- * separate user approval through the approval brokers; this surface only initiates,
- * inspects, and decides approvals — it never bypasses them.
+ * OpenCode Desktop. All protected operations (file writes, terminal commands, git
+ * writes) require separate user approval through the approval brokers; this surface
+ * only initiates, inspects, and decides approvals — it never bypasses them.
  */
 
 import { TaskManager } from "../core/task-manager.js";
+import { GitService } from "../core/git-service.js";
 import { ApprovalManager } from "../security/approval-manager.js";
 import { probeIsolation } from "../security/isolation-probe.js";
 
-/** Wires the task + approval surface for MCP tool handlers. */
+/** Wires the task + approval + git surface for MCP tool handlers. */
 export interface IntegrationDeps {
   taskManager: TaskManager;
+  gitService: GitService;
   approvalManager: ApprovalManager;
 }
 
@@ -29,10 +31,12 @@ export interface McpToolResult {
 
 export class OpencodeIntegration {
   private taskManager: TaskManager;
+  private gitService: GitService;
   private approvalManager: ApprovalManager;
 
   constructor(deps: IntegrationDeps) {
     this.taskManager = deps.taskManager;
+    this.gitService = deps.gitService;
     this.approvalManager = deps.approvalManager;
   }
 
@@ -109,6 +113,105 @@ export class OpencodeIntegration {
         description: "Run the read-only Windows isolation capability probe.",
         inputSchema: { type: "object" as const, properties: {} },
       },
+      // ---- Git (read-only, no approval required) ----
+      {
+        name: "specweft.git.status",
+        description: "Get the working tree status for a project (read-only).",
+        inputSchema: {
+          type: "object" as const,
+          properties: { cwd: { type: "string" } },
+          required: ["cwd"],
+        },
+      },
+      {
+        name: "specweft.git.diff",
+        description: "Get the working tree diff for a project (read-only).",
+        inputSchema: {
+          type: "object" as const,
+          properties: { cwd: { type: "string" } },
+          required: ["cwd"],
+        },
+      },
+      {
+        name: "specweft.git.log",
+        description: "Get the commit log for a project (read-only).",
+        inputSchema: {
+          type: "object" as const,
+          properties: { cwd: { type: "string" } },
+          required: ["cwd"],
+        },
+      },
+      {
+        name: "specweft.git.branch",
+        description: "List branches for a project (read-only).",
+        inputSchema: {
+          type: "object" as const,
+          properties: { cwd: { type: "string" } },
+          required: ["cwd"],
+        },
+      },
+      // ---- Git (write, requires separate explicit approval) ----
+      {
+        name: "specweft.git.request_commit",
+        description: "Request approval to commit changes in a project.",
+        inputSchema: {
+          type: "object" as const,
+          properties: {
+            cwd: { type: "string" },
+            message: { type: "string" },
+            taskId: { type: "string" },
+            userId: { type: "string" },
+            sessionId: { type: "string" },
+          },
+          required: ["cwd", "message", "taskId", "userId", "sessionId"],
+        },
+      },
+      {
+        name: "specweft.git.request_push",
+        description: "Request approval to push changes to a remote.",
+        inputSchema: {
+          type: "object" as const,
+          properties: {
+            cwd: { type: "string" },
+            remote: { type: "string" },
+            branch: { type: "string" },
+            taskId: { type: "string" },
+            userId: { type: "string" },
+            sessionId: { type: "string" },
+          },
+          required: ["cwd", "remote", "branch", "taskId", "userId", "sessionId"],
+        },
+      },
+      {
+        name: "specweft.git.request_merge",
+        description: "Request approval to merge a branch.",
+        inputSchema: {
+          type: "object" as const,
+          properties: {
+            cwd: { type: "string" },
+            branch: { type: "string" },
+            taskId: { type: "string" },
+            userId: { type: "string" },
+            sessionId: { type: "string" },
+          },
+          required: ["cwd", "branch", "taskId", "userId", "sessionId"],
+        },
+      },
+      {
+        name: "specweft.git.execute",
+        description: "Execute an approved git operation (commit/push/merge). Consumes the approval nonce.",
+        inputSchema: {
+          type: "object" as const,
+          properties: {
+            approvalId: { type: "string" },
+            nonce: { type: "string" },
+            operation: { type: "string", enum: ["commit", "push", "merge"] },
+            cwd: { type: "string" },
+            extraArgs: { type: "array", items: { type: "string" } },
+          },
+          required: ["approvalId", "nonce", "operation", "cwd"],
+        },
+      },
     ];
   }
 
@@ -170,6 +273,157 @@ export class OpencodeIntegration {
         case "specweft.probe_isolation": {
           const result = probeIsolation();
           return { ok: true, data: result };
+        }
+        // ---- Git read-only ----
+        case "specweft.git.status": {
+          const { cwd } = args as { cwd: string };
+          const result = await this.gitService.status(cwd);
+          return { ok: result.exitCode === 0, data: { stdout: result.stdout, stderr: result.stderr, exitCode: result.exitCode }, error: result.exitCode !== 0 ? result.stderr : undefined };
+        }
+        case "specweft.git.diff": {
+          const { cwd } = args as { cwd: string };
+          const result = await this.gitService.diff(cwd);
+          return { ok: result.exitCode === 0, data: { stdout: result.stdout, stderr: result.stderr, exitCode: result.exitCode }, error: result.exitCode !== 0 ? result.stderr : undefined };
+        }
+        case "specweft.git.log": {
+          const { cwd } = args as { cwd: string };
+          const result = await this.gitService.run("log", ["log", "--oneline", "-20"], cwd);
+          return { ok: result.exitCode === 0, data: { stdout: result.stdout, stderr: result.stderr, exitCode: result.exitCode }, error: result.exitCode !== 0 ? result.stderr : undefined };
+        }
+        case "specweft.git.branch": {
+          const { cwd } = args as { cwd: string };
+          const result = await this.gitService.run("branch", ["branch"], cwd);
+          return { ok: result.exitCode === 0, data: { stdout: result.stdout, stderr: result.stderr, exitCode: result.exitCode }, error: result.exitCode !== 0 ? result.stderr : undefined };
+        }
+        // ---- Git write (approval-gated) ----
+        case "specweft.git.request_commit": {
+          const { cwd, message, taskId, userId, sessionId } = args as {
+            cwd: string;
+            message: string;
+            taskId: string;
+            userId: string;
+            sessionId: string;
+          };
+          const record = await this.approvalManager.createApproval({
+            userId,
+            sessionId,
+            taskId,
+            projectId: "default",
+            agentSessionId: "mcp-session",
+            policyVersion: "1.0",
+            operation: "git.commit",
+            target: cwd,
+            arguments: ["-m", message],
+            workingDirectory: cwd,
+            purpose: `Commit changes: ${message}`,
+            riskSummary: "Modifies Git history; requires explicit approval",
+            ttlMs: 3600_000,
+          });
+          return { ok: true, data: { approvalId: record.id, nonce: record.nonce, decision: record.decision } };
+        }
+        case "specweft.git.request_push": {
+          const { cwd, remote, branch, taskId, userId, sessionId } = args as {
+            cwd: string;
+            remote: string;
+            branch: string;
+            taskId: string;
+            userId: string;
+            sessionId: string;
+          };
+          const record = await this.approvalManager.createApproval({
+            userId,
+            sessionId,
+            taskId,
+            projectId: "default",
+            agentSessionId: "mcp-session",
+            policyVersion: "1.0",
+            operation: "git.push",
+            target: `${remote}/${branch}`,
+            arguments: [remote, branch],
+            workingDirectory: cwd,
+            purpose: `Push to ${remote}/${branch}`,
+            riskSummary: "Modifies remote repository; requires explicit approval",
+            ttlMs: 3600_000,
+          });
+          return { ok: true, data: { approvalId: record.id, nonce: record.nonce, decision: record.decision } };
+        }
+        case "specweft.git.request_merge": {
+          const { cwd, branch, taskId, userId, sessionId } = args as {
+            cwd: string;
+            branch: string;
+            taskId: string;
+            userId: string;
+            sessionId: string;
+          };
+          const record = await this.approvalManager.createApproval({
+            userId,
+            sessionId,
+            taskId,
+            projectId: "default",
+            agentSessionId: "mcp-session",
+            policyVersion: "1.0",
+            operation: "git.merge",
+            target: branch,
+            arguments: [branch],
+            workingDirectory: cwd,
+            purpose: `Merge branch: ${branch}`,
+            riskSummary: "Modifies Git history; requires explicit approval",
+            ttlMs: 3600_000,
+          });
+          return { ok: true, data: { approvalId: record.id, nonce: record.nonce, decision: record.decision } };
+        }
+        case "specweft.git.execute": {
+          const { approvalId, nonce, operation, cwd, extraArgs } = args as {
+            approvalId: string;
+            nonce: string;
+            operation: "commit" | "push" | "merge";
+            cwd: string;
+            extraArgs?: ReadonlyArray<string>;
+          };
+          const record = await this.approvalManager.consumeApproval(
+            approvalId,
+            nonce,
+            {
+              taskId: "",
+              projectId: "",
+              agentSessionId: "",
+              operation: `git.${operation}`,
+              target: cwd,
+            },
+          );
+          if (!record.ok) return { ok: false, error: record.reason };
+
+          const r = record.record;
+          // Re-bind with actual record values.
+          const binding = await this.approvalManager.consumeApproval(
+            r.id,
+            r.nonce,
+            {
+              taskId: r.taskId,
+              projectId: r.projectId,
+              agentSessionId: r.agentSessionId,
+              operation: r.operation,
+              target: r.target,
+            },
+          );
+          if (!binding.ok) return { ok: false, error: binding.reason };
+
+          let gitArgs: string[];
+          if (operation === "commit") {
+            gitArgs = ["commit", "-m", ...(r.arguments as string[])];
+          } else if (operation === "push") {
+            gitArgs = ["push", ...(r.arguments as string[])];
+          } else {
+            gitArgs = ["merge", ...(r.arguments as string[])];
+          }
+          if (extraArgs) gitArgs.push(...extraArgs);
+
+          const result = await this.gitService.run(operation as any, gitArgs, cwd);
+          return {
+            ok: result.exitCode === 0,
+            data: { stdout: result.stdout, stderr: result.stderr, exitCode: result.exitCode },
+            error: result.exitCode !== 0 ? result.stderr : undefined,
+          };
         }
         default:
           return { ok: false, error: `Unknown tool: ${name}` };
