@@ -54,17 +54,21 @@ export class DashboardApp {
   constructor(private deps: DashboardDeps) {}
 
   /** Start the loopback-only HTTP server. Returns the actual port assigned. */
-  start(): Promise<void> {
+  start(): Promise<number> {
     const { host = "127.0.0.1", port = 0 } = this.deps;
 
-    return new Promise<void>((resolve, reject) => {
+    return new Promise<number>((resolve, reject) => {
       this.server = http.createServer((req, res) => {
         void this.handleRequest(req, res);
       });
-      this.server!.listen(port, host, (err?: Error | null) => {
-        if (err) reject(err);
-        else resolve();
+      this.server!.listen(port, host, () => {
+        const addr = this.server!.address();
+        if (addr && typeof addr === "object") {
+          this.actualPort = addr.port;
+        }
+        resolve(this.actualPort ?? 0);
       });
+      this.server!.on("error", (err) => reject(err));
     });
   }
 
