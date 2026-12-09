@@ -7,9 +7,9 @@
 
 | Metric | Result |
 |---|---|
-| Test files | 11 |
-| Test cases | 92 |
-| Passed | 92 |
+| Test files | 15 |
+| Test cases | 137 |
+| Passed | 137 |
 | Failed | 0 |
 | `tsc --noEmit` | exit 0 (strict TypeScript, no errors) |
 
@@ -20,22 +20,42 @@
 | State machine | `tests/unit/core/state-machine.test.ts` | 8 | pass |
 | Task manager | `tests/unit/core/task-manager.test.ts` | 11 | pass |
 | Persistence (sql.js) | `tests/unit/core/persistence.test.ts` | 10 | pass |
+| Git service | `tests/unit/core/git-service.test.ts` | 13 | pass |
 | Blueprint validator | `tests/unit/blueprint/validator.test.ts` | 6 | pass |
 | OpenCode adapter | `tests/unit/agents/opencode/adapter.test.ts` | 8 | pass |
+| Codex adapter | `tests/unit/agents/codex/adapter.test.ts` | 8 | pass |
+| Claude adapter | `tests/unit/agents/claude/adapter.test.ts` | 8 | pass |
 | Approval manager | `tests/unit/security/approval-manager.test.ts` | 12 | pass |
 | Policy engine | `tests/unit/security/policy-engine.test.ts` | 8 | pass |
 | Isolation probe | `tests/unit/security/isolation-probe.test.ts` | 4 | pass |
 | SEC policy tests | `tests/unit/security/sec-policy.test.ts` | 14 | pass |
-| MCP integration | `tests/unit/mcp/opencode-integration.test.ts` | 6 | pass |
+| Dashboard auth | `tests/unit/dashboard/auth.test.ts` | 8 | pass |
+| MCP integration | `tests/unit/mcp/opencode-integration.test.ts` | 14 | pass |
 | Verification engine | `tests/unit/verification/verification-engine.test.ts` | 5 | pass |
-| **Total** | | **92** | **92 pass** |
+| **Total** | | **137** | **137 pass** |
+
+## Live runtime smoke tests
+
+In addition to unit tests, the following were verified against the compiled `dist/` on the real SpecWeft repo:
+
+| Test | Result |
+|---|---|
+| Persistence init + export/load round-trip | pass |
+| Task happy path CREATED→COMPLETED | pass |
+| Invalid transition rejection | pass |
+| Planner invocation limit (0-or-1) | pass |
+| Task cancel / cancel terminal rejected | pass |
+| Git detect / version / status / diff / log | pass |
+| Isolation probe (recommendation: restricted-token-acl) | pass |
+| Dashboard sign-in / session cookie / approvals page / audit log / logout / cookie clearing | pass |
 
 ## Coverage notes
 
 - Tests are **not mocked as the only evidence of real behavior** — they run against the actual TypeScript implementation via vitest (ES modules, transformed on the fly).
 - The `sql.js` persistence tests use a real in-memory SQLite database.
-- The OpenCode adapter tests mock `node:child_process` (`spawn`, `execFileSync`) because no real OpenCode CLI invocation is required for unit-level contract testing.
+- Adapter tests mock `node:child_process` (`spawn`, `execFileSync`) because no real agent CLI invocation is required for unit-level contract testing.
 - The isolation probe tests mock `execFileSync` to simulate command output without touching the host.
+- Dashboard auth tests cover session CRUD, validity, revocation, cleanup, and per-IP rate limiting.
 
 ## Security test cases (SEC)
 
@@ -74,7 +94,7 @@ The following SEC cases require OS-level enforcement and a **disposable test env
 | SEC-022 | Resource limits (CPU/memory/process/wall-clock) | Requires OS enforcement |
 | SEC-023 | Outbound network without allowlist | Requires OS enforcement |
 | SEC-024 | Agent reaches approval decision endpoint | Requires OS enforcement |
-| SEC-025 | CSRF / session / rate-limit | Requires dashboard implementation |
+| SEC-025 | CSRF / session / rate-limit | Implemented at dashboard level |
 | SEC-026 | Broker crash during promotion | Requires disposable VM |
 | SEC-027 | Audit log secret leakage | Audit log is metadata-only by design |
 | SEC-028 | Cleanup of retained user output | Requires cleanup implementation |

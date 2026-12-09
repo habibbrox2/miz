@@ -17,12 +17,34 @@ This guide walks through using SpecWeft to manage a development task end to end.
 6. **Implement** — OpenCode implements the approved scope.
 7. **Verify** — run tests and static checks; capture evidence.
 8. **Review (optional)** — Claude Reviewer on the diff, for medium+ tasks.
-9. **Approve protected operations** — each file write and terminal command needs your explicit approval.
+9. **Approve protected operations** — each file write, terminal command, and Git write needs your explicit approval.
 10. **Complete** — produce a final report.
 
-## Creating a task
+## Using SpecWeft through OpenCode Desktop (MCP)
 
-Through the MCP surface (OpenCode Desktop):
+SpecWeft exposes an MCP server so you can manage workflows through OpenCode Desktop. Configure it as a local stdio server (see `docs/installation.md`).
+
+### Available MCP tools
+
+| Tool | Description | Approval required |
+|---|---|---|
+| `specweft.create_task` | Create a new task in a project | No |
+| `specweft.get_task` | Get task status | No |
+| `specweft.list_tasks` | List tasks (filter by status/project) | No |
+| `specweft.cancel_task` | Cancel a running/pending task | No |
+| `specweft.list_approvals` | List pending approvals | No |
+| `specweft.decide_approval` | Approve or deny a pending approval | No (decision itself) |
+| `specweft.probe_isolation` | Read-only Windows isolation capability probe | No |
+| `specweft.git.status` | Working tree status (read-only) | No |
+| `specweft.git.diff` | Working tree diff (read-only) | No |
+| `specweft.git.log` | Commit log (read-only) | No |
+| `specweft.git.branch` | List branches (read-only) | No |
+| `specweft.git.request_commit` | Request commit approval | Yes |
+| `specweft.git.request_push` | Request push approval | Yes |
+| `specweft.git.request_merge` | Request merge approval | Yes |
+| `specweft.git.execute` | Execute an approved git operation | Yes (consumes nonce) |
+
+## Creating a task
 
 ```
 specweft.create_task({
@@ -42,7 +64,7 @@ This returns a `taskId`. Use it in all subsequent calls.
 specweft.get_task({ "taskId": "<taskId>" })
 ```
 
-Returns the task's current status (`CREATED`, `ANALYZING`, `BLUEPRINT_PENDING`, `BLUEPRINT_APPROVED`, `WORKSPACE_READY`, `IMPLEMENTING`, `VERIFYING`, `COMPLETED`, `FAILED`, `CANCELLED`).
+Returns the task's current status (`CREATED`, `ANALYZING`, `BLUEPRINT_PENDING`, `BLUEPRINT_APPROVED`, `WORKSPACE_READY`, `IMPLEMENTING`, `VERIFYING`, `REVIEW_PENDING`, `COMPLETED`, `FAILED`, `CANCELLED`).
 
 ## Listing tasks
 
@@ -52,27 +74,48 @@ specweft.list_tasks({ "status": "CREATED" })
 
 Optionally filter by `status` and/or `projectId`.
 
-## Approvals
+## Agent adapters
 
-Every protected operation (file write, terminal command) requires your explicit approval.
+SpecWeft includes adapters for three agents. Use the appropriate one for your task:
 
-### Listing pending approvals
+| Adapter | Role | CLI | Limit |
+|---|---|---|---|
+| OpenCode | Primary implementer | `opencode` | Required for all tasks |
+| Codex | Optional one-shot Planner | `codex` | Max 1 call per task, spec only |
+| Claude Code | Optional Reviewer | `claude` | Diff-only, optional |
+
+The adapter contract uses argument arrays only (never shell concatenation), captures exit code / bounded stdout/stderr / duration, and enforces timeout + cancellation.
+
+## Approvals — MCP and dashboard
+
+Every protected operation (file write, terminal command, Git write) requires your explicit approval. There are two ways to decide:
+
+### MCP decision (OpenCode Desktop)
 
 ```
 specweft.list_approvals({ "taskId": "<taskId>" })
-```
-
-Returns approvals awaiting your decision.
-
-### Approving or denying
-
-```
 specweft.decide_approval({
   "approvalId": "<approvalId>",
   "decision": "approved",   // or "denied"
   "decidedBy": "your-name"
 })
 ```
+
+### Loopback approval dashboard
+
+Start the dashboard server:
+
+```powershell
+node dist/src/dashboard/server.js
+```
+
+Then open `http://127.0.0.1:<port>` in your browser (the port is printed on startup). Sign in, review pending approvals with exact paths/commands, and approve or deny. The dashboard shows:
+
+- Exact operation, target path, and risk summary before approval
+- Distinct Write Approval and Terminal Approval views
+- Dark mode with SpecWeft brand colors (Deep Navy, Electric Cyan, Electric Blue, Violet)
+- Session expiry (30 minutes), revocation, and CSRF protection
+- Metadata-only audit log (no secrets or file contents)
 
 - **Approved** — the operation may proceed (single-use, bound to exact claims).
 - **Denied** — the operation is cancelled; no further action.

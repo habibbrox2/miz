@@ -21,21 +21,22 @@ This is the first functional release of SpecWeft. It implements the complete con
 | Policy engine (default-DENY, allowlist, exclusions, command policy, agent permissions) | Implemented + tested |
 | Approval brokers (file write, terminal command; nonce, expiry, binding, single-use) | Implemented + tested |
 | Approval manager (lifecycle proposed→pending→approved\|denied→expired→consumed\|cancelled) | Implemented + tested |
-| Audit log (metadata-only) | Implemented (types) |
+| Audit log (metadata-only) | Implemented + tested |
 | Verification engine (run checks, capture evidence, no false positives) | Implemented + tested |
 | OpenCode adapter (argument-array launch, detect, version, cancel, isRunning) | Implemented + tested |
-| OpenCode session tracker | Implemented (types) |
+| Codex CLI adapter (planner role, spec output only) | Implemented + tested |
+| Claude Code CLI adapter (reviewer role, diff-only) | Implemented + tested |
 | MCP server (stdio) for OpenCode Desktop integration | Implemented + tested |
+| Loopback approval dashboard (auth, CSRF, rate limit, session expiry/revocation) | Implemented + tested |
 | Windows isolation capability probe (read-only, no system changes) | Implemented + tested |
-| 92 unit tests across 11 test files | Implemented + passing |
+| Git service (argument-array execution, read-only vs approval-gated ops) | Implemented + tested |
+| 137 unit tests across 15 test files | Implemented + passing |
 
 ### What is NOT implemented (see docs/known-limitations.md)
 
 - OS-level execution boundary / sandbox (restricted token, NTFS ACL, Job Object)
-- Authenticated approval dashboard
-- Codex Planner and Claude Reviewer adapters
-- Git worktree / diff integration
-- Durable encrypted metadata storage
+- Git worktree lifecycle enforcement (GitService exists; OS-enforced worktree isolation pending)
+- Durable encrypted metadata storage (in-memory SQLite; exportable but not auto-persisted)
 - Secret management
 
 ### Technology

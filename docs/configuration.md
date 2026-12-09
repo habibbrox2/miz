@@ -53,6 +53,8 @@ pnpm run lint      # tsc --noEmit (type check)
 | Variable | Purpose | Default |
 |---|---|---|
 | `SPECWEFT_OPENCODE_PATH` | Path to the OpenCode executable | `opencode` (resolved via PATH) |
+| `SPECWEFT_CODEX_PATH` | Path to the Codex CLI executable | `codex` (resolved via PATH) |
+| `SPECWEFT_CLAUDE_PATH` | Path to the Claude Code CLI executable | `claude` (resolved via PATH) |
 
 ## Policy engine defaults
 
@@ -98,6 +100,14 @@ const policyEngine = new PolicyEngine({
 - Approvals are single-use (maxUses: 1)
 - Default policy decision: DENY
 - File deletion is disabled by default
+
+## Dashboard defaults
+
+- Dashboard binds to `127.0.0.1` only (loopback)
+- Session TTL: 30 minutes
+- Session cookie: HttpOnly, SameSite=Strict
+- Rate limit: 100 requests per minute per IP
+- Audit log: metadata-only (no secrets or full file contents)
 
 ## Data locations
 

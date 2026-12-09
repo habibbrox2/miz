@@ -62,13 +62,21 @@ pnpm test
 
 All tests should pass and `tsc --noEmit` should exit 0.
 
-### 4. Start the orchestrator
+### 4. Build
+
+```powershell
+pnpm run build
+```
+
+This compiles `src/` to `dist/` via `tsc`.
+
+### 5. Start the orchestrator
 
 ```powershell
 pnpm run dev
 ```
 
-This runs `tsx src/core/orchestrator.ts` — the composition root. In this MVP release the orchestrator initializes the SQLite persistence layer and task manager; the MCP server and approval UI are configured separately (see below).
+This runs `tsx src/core/orchestrator.ts` — the composition root. It initializes the SQLite persistence layer and task manager.
 
 ## Optional: OpenCode Desktop MCP integration
 
@@ -79,8 +87,6 @@ SpecWeft exposes an MCP server so you can manage tasks through OpenCode Desktop.
 ```powershell
 pnpm run build
 ```
-
-This compiles `src/` to `dist/` via `tsc`.
 
 ### Configure OpenCode Desktop
 
@@ -107,6 +113,26 @@ The exposed tools are:
 - `specweft.list_approvals`
 - `specweft.decide_approval`
 - `specweft.probe_isolation`
+- `specweft.git.status` (read-only)
+- `specweft.git.diff` (read-only)
+- `specweft.git.log` (read-only)
+- `specweft.git.branch` (read-only)
+- `specweft.git.request_commit` (approval-gated)
+- `specweft.git.request_push` (approval-gated)
+- `specweft.git.request_merge` (approval-gated)
+- `specweft.git.execute` (approval-gated; consumes nonce)
+
+## Optional: Local approval dashboard
+
+Start the loopback-only dashboard server:
+
+```powershell
+node dist/src/dashboard/server.js
+```
+
+The server prints the assigned port (e.g. `http://127.0.0.1:51585`). Open that URL in your browser, sign in, and manage pending file-write, terminal, and Git approvals.
+
+The dashboard binds to `127.0.0.1` only and is never exposed to the public network.
 
 ## Runtime directories
 
