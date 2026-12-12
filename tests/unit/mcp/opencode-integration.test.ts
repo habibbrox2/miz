@@ -343,7 +343,7 @@ describe("OpenCode MCP integration", () => {
 
   it("git status runs read-only", async () => {
     const result = await integration.callTool("specweft.git.status", {
-      cwd: "F:/Development/Tools/SpecWeft",
+      cwd: process.cwd(),
     });
     expect(result.ok).toBe(true);
     expect((result.data as { exitCode: number }).exitCode).toBe(0);
@@ -351,7 +351,7 @@ describe("OpenCode MCP integration", () => {
 
   it("git diff runs read-only", async () => {
     const result = await integration.callTool("specweft.git.diff", {
-      cwd: "F:/Development/Tools/SpecWeft",
+      cwd: process.cwd(),
     });
     expect(result.ok).toBe(true);
     expect((result.data as { exitCode: number }).exitCode).toBe(0);
@@ -359,7 +359,7 @@ describe("OpenCode MCP integration", () => {
 
   it("git log runs read-only", async () => {
     const result = await integration.callTool("specweft.git.log", {
-      cwd: "F:/Development/Tools/SpecWeft",
+      cwd: process.cwd(),
     });
     expect(result.ok).toBe(true);
     expect((result.data as { exitCode: number }).exitCode).toBe(0);
@@ -367,7 +367,7 @@ describe("OpenCode MCP integration", () => {
 
   it("git branch runs read-only", async () => {
     const result = await integration.callTool("specweft.git.branch", {
-      cwd: "F:/Development/Tools/SpecWeft",
+      cwd: process.cwd(),
     });
     expect(result.ok).toBe(true);
     expect((result.data as { exitCode: number }).exitCode).toBe(0);
@@ -375,7 +375,7 @@ describe("OpenCode MCP integration", () => {
 
   it("git request_commit creates a pending approval", async () => {
     const result = await integration.callTool("specweft.git.request_commit", {
-      cwd: "F:/Development/Tools/SpecWeft",
+      cwd: process.cwd(),
       message: "Add feature",
       taskId: "task_1",
       userId: "user_1",
@@ -389,7 +389,7 @@ describe("OpenCode MCP integration", () => {
 
   it("git request_push creates a pending approval", async () => {
     const result = await integration.callTool("specweft.git.request_push", {
-      cwd: "F:/Development/Tools/SpecWeft",
+      cwd: process.cwd(),
       remote: "origin",
       branch: "main",
       taskId: "task_1",
@@ -402,7 +402,7 @@ describe("OpenCode MCP integration", () => {
 
   it("git request_merge creates a pending approval", async () => {
     const result = await integration.callTool("specweft.git.request_merge", {
-      cwd: "F:/Development/Tools/SpecWeft",
+      cwd: process.cwd(),
       branch: "feature",
       taskId: "task_1",
       userId: "user_1",
@@ -417,7 +417,7 @@ describe("OpenCode MCP integration", () => {
       approvalId: "nonexistent",
       nonce: "nonce",
       operation: "commit",
-      cwd: "F:/Development/Tools/SpecWeft",
+      cwd: process.cwd(),
     });
     expect(result.ok).toBe(false);
   });
