@@ -10,8 +10,9 @@
  * - Create accounts or modify ACLs
  * - Write to protected project roots
  *
- * It only runs read-only commands to report what OS-level isolation is achievable
- * on the current host. Results inform the Phase 6 prototype decision gate.
+ * It reports the selected host-native execution mode and runs read-only checks
+ * about optional OS capabilities. Those capabilities are informational only and
+ * do not alter or select the active execution mode.
  */
 
 import { execFileSync } from "node:child_process";
@@ -38,11 +39,8 @@ export interface IsolationProbeResult {
     readonly available: number;
     readonly denied: number;
   };
-  readonly recommendation:
-    | "restricted-token-acl"
-    | "job-object-only"
-    | "vm-sandbox"
-    | "unsupported";
+  /** Active execution mode; OS isolation capabilities are diagnostic only. */
+  readonly recommendation: "host-native";
   readonly reason: string;
 }
 
@@ -61,11 +59,13 @@ function tryCmd(command: string, args: ReadonlyArray<string>): string | null {
   }
 }
 
-/** Detect whether the current user is an administrator (read-only via whoami /groups). */
+/** Detect whether the current process has an active (enabled, not deny-only) administrator token. */
 function detectAdmin(): boolean {
   const out = tryCmd("whoami", ["/groups"]);
   if (!out) return false;
-  return /\bS-1-5-32-544\b/.test(out); // BUILTIN\Administrators SID
+  const line = out.split(/\r?\n/).find((l) => /\bS-1-5-32-544\b/.test(l));
+  if (!line) return false;
+  return !/deny only/i.test(line);
 }
 
 /** Detect the current integrity level (read-only via whoami /groups). */
@@ -122,18 +122,13 @@ function checkAdminContext(): CapabilityCheck {
   };
 }
 
-/** Check whether Windows Job Objects are usable (process lifecycle control). */
-function checkJobObjects(): CapabilityCheck {
-  // Job Objects are a Win32 API; pure JS cannot call them directly without a native addon.
-  // We can only report that they're a Windows feature available on Win10.
-  const isWindows = process.platform === "win32";
+/** Report the selected host-native execution mode without probing or starting a runner. */
+function checkHostNativeExecution(): CapabilityCheck {
   return {
-    name: "Windows Job Objects",
-    available: isWindows,
-    detail: isWindows
-      ? "Job Objects available on Windows (process lifecycle/resource control; not filesystem isolation)"
-      : "Not Windows",
-    evidence: `process.platform=${process.platform}`,
+    name: "Host-native command execution",
+    available: true,
+    detail: "Enabled: commands run directly under the current user's OS permissions; no separate sandbox or Job Object runner is started",
+    evidence: `process.platform=${process.platform}; executionMode=host-native`,
   };
 }
 
@@ -167,11 +162,11 @@ function checkSymlinkCapability(): CapabilityCheck {
 /** Run the full read-only isolation capability probe. */
 export function probeIsolation(): IsolationProbeResult {
   const checks: CapabilityCheck[] = [
+    checkHostNativeExecution(),
     checkIcacls(),
     checkAccessChk(),
     checkIntegrityQuery(),
     checkAdminContext(),
-    checkJobObjects(),
     checkNtfs(),
     checkSymlinkCapability(),
   ];
@@ -179,23 +174,9 @@ export function probeIsolation(): IsolationProbeResult {
   const available = checks.filter((c) => c.available).length;
   const denied = checks.length - available;
   const isAdmin = detectAdmin();
-
-  let recommendation: IsolationProbeResult["recommendation"];
-  let reason: string;
-
-  if (isAdmin && checks.find((c) => c.name === "icacls ACL inspection")?.available) {
-    recommendation = "restricted-token-acl";
-    reason =
-      "Administrator context with icacls available: restricted token + NTFS ACL prototype is the strongest practical option without Sandbox/Hyper-V.";
-  } else if (checks.find((c) => c.name === "Windows Job Objects")?.available) {
-    recommendation = "job-object-only";
-    reason =
-      "Job Objects available but no admin/ACL tooling: Job Objects provide process lifecycle control only, not filesystem isolation. Do not run untrusted agents with write access.";
-  } else {
-    recommendation = "unsupported";
-    reason =
-      "No OS-level isolation primitives detectable. Do not enable agent write/terminal access on this host.";
-  }
+  const recommendation: IsolationProbeResult["recommendation"] = "host-native";
+  const reason =
+    "Host-native mode is selected. OS isolation checks are informational only; commands inherit the current user's permissions and no separate sandbox, VM, restricted token, or Job Object runner is used.";
 
   return {
     host: {

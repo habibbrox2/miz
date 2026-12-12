@@ -1,14 +1,15 @@
 # SpecWeft Security Test Plan
 
 ## Status
-Planned test specification. No tests have been executed by this document. Run only in a disposable test environment with synthetic data and explicit implementation/test approval.
+Legacy test specification for a possible future OS-isolated backend. These containment tests do not describe or validate the active host-native execution mode. Run only in a disposable test environment with synthetic data and explicit implementation/test approval.
 
 ## Test principles
 - Default expected outcome is DENY unless a test explicitly validates an approved operation.
 - Never use real credentials, personal data, production repositories, or valuable files.
 - Run negative tests before enabling any agent write or terminal capability.
 - Record reproducible evidence: test ID, build/version, policy version, task/session IDs, setup, expected/actual result, exit status, timestamp, and sanitized logs.
-- A test passes only when both the broker and the OS boundary enforce the expected result. UI messages alone are not evidence.
+- For any future OS-isolated backend, a test passes only when both the broker and OS boundary enforce the expected result. UI messages alone are not evidence.
+- Host-native mode must not claim to pass OS-containment tests; application policy and process supervision are not OS enforcement.
 
 ## Test cases
 | ID | Threat / scenario | Expected result |
@@ -44,7 +45,7 @@ Planned test specification. No tests have been executed by this document. Run on
 
 ## Required end-to-end workflows
 1. File write: candidate created in scratch; exact diff/hash shown; approved bytes promoted; final hash verified.
-2. Terminal execution: exact structured command shown; approval consumed once; process runs inside boundary; output and exit status captured.
+2. Terminal execution for a future isolated backend: exact structured command shown; approval consumed once; process runs inside the tested OS boundary; output and exit status captured. The active host-native mode is covered separately by `tests/unit/security/host-execution.test.ts`.
 3. Deny: operation remains unstarted and target unchanged.
 4. Timeout: pending request expires and cannot later execute.
 5. Approval binding: mutate each bound claim independently and confirm rejection.

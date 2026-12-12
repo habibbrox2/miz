@@ -11,7 +11,7 @@ Provide one controlled interface for turning development requests into specifica
 5. **Shared Task Workspace** — task metadata, blueprint, diff, findings, test evidence, and final report.
 6. **Approval Service and Dashboard** — authenticated local approval interface for protected operations.
 7. **Policy Engine** — project allowlists, exclusions, operation rules, approval binding, and audit metadata.
-8. **Execution Boundary** — OS-level sandbox / restricted process boundary that prevents native agent tools from bypassing policy.
+8. **Host-Native Process Runner** — runs broker-approved commands directly under the current user, with argument-array spawning, environment filtering, output limits, and timeout handling; it is not an OS security boundary.
 9. **Verification Engine** — focused tests, static checks, builds, and evidence collection.
 
 ## High-level flow
@@ -30,7 +30,7 @@ flowchart TD
   F --> FV[Final verification and report]
   FV --> U
   I -. protected operation .-> A[Approval service]
-  A --> X[OS sandbox / execution boundary]
+  A --> X[Host-native process runner]
 ```
 
 ## Architectural constraints
@@ -39,11 +39,11 @@ flowchart TD
 - Planner runs no more than once per task and outputs specification only.
 - Reviewer is optional and limited to the task diff plus narrowly necessary context.
 - The orchestrator must not depend on MyDesktopMcpServer.
-- The dashboard is not the security boundary; OS-level enforcement is mandatory.
+- Host-native process supervision improves reliability but does not isolate child processes from the current user's permissions. Approval applies only to brokered operations; native agent tools may bypass it.
 - No provider credentials or service secrets are embedded in project files or logs.
 
 ## Deployment target
-Initial target: one Windows x64 workstation, local-only services, local task workspace, SQLite metadata store, and restricted child processes. Multi-user, remote access, and cloud coordination are out of scope until separately designed and approved.
+Initial target: one Windows x64 workstation, local-only services, local task workspace, SQLite metadata store, and host-native child processes. Multi-user, remote access, and cloud coordination are out of scope until separately designed and approved.
 
 ## Suggested implementation stack (not yet adopted)
 - TypeScript / Node.js LTS.
@@ -51,7 +51,7 @@ Initial target: one Windows x64 workstation, local-only services, local task wor
 - SQLite for task and approval metadata.
 - JSON Schema for agent and task contracts.
 - Native process spawning with argument arrays (never shell-concatenated command strings).
-- Windows Job Objects / restricted tokens / dedicated sandbox or equivalent OS-level containment.
+- Node.js native process spawning with argument arrays, timeout handling, output caps, and best-effort process-tree termination. This is process supervision, not OS containment.
 - OpenCode MCP adapter only if it is the cleanest documented integration; it must be part of SpecWeft, not MyDesktopMcpServer.
 
 ## Trust boundaries

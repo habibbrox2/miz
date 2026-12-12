@@ -10,7 +10,9 @@
  */
 
 import initSqlJs from "sql.js";
-import { join } from "node:path";
+import fs from "node:fs";
+import { dirname, join } from "node:path";
+import { withCrossProcessFileLock } from "./cross-process-lock.js";
 
 let sqlCtor: any = null;
 
@@ -37,14 +39,31 @@ interface DbRow {
 
 type SqlValue = string | number | null | boolean;
 
+export interface SqlPersistenceOptions {
+  /** Optional file path for automatic load/save persistence (e.g. runtime/specweft.db). */
+  dbPath?: string;
+}
+
 export class SqlPersistence {
   private db: any = null;
   private initialized = false;
+  private dbPath?: string;
 
-  async init(): Promise<void> {
+  constructor(options: SqlPersistenceOptions = {}) {
+    this.dbPath = options.dbPath;
+  }
+
+  async init(dbPathOverride?: string): Promise<void> {
     if (this.initialized) return;
+    if (dbPathOverride) this.dbPath = dbPathOverride;
     const SQL = await getSqlModule();
-    this.db = new SQL.Database();
+    const initialize = () => {
+    if (this.dbPath && fs.existsSync(this.dbPath)) {
+      const existing = fs.readFileSync(this.dbPath);
+      this.db = new SQL.Database(new Uint8Array(existing));
+    } else {
+      this.db = new SQL.Database();
+    }
     this.exec(`
       CREATE TABLE IF NOT EXISTS projects (
         id TEXT PRIMARY KEY,
@@ -75,6 +94,7 @@ export class SqlPersistence {
         task_id TEXT NOT NULL,
         agent TEXT NOT NULL,
         executable_path TEXT NOT NULL,
+        native_session_id TEXT,
         version TEXT,
         cwd TEXT NOT NULL,
         started_at TEXT,
@@ -119,8 +139,35 @@ export class SqlPersistence {
         updated_at TEXT NOT NULL,
         FOREIGN KEY (task_id) REFERENCES tasks(id)
       );
+      CREATE TABLE IF NOT EXISTS audit_events (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        timestamp TEXT NOT NULL,
+        event TEXT NOT NULL,
+        task_id TEXT NOT NULL,
+        project_id TEXT NOT NULL,
+        agent_session_id TEXT,
+        approval_id TEXT,
+        operation TEXT,
+        target TEXT,
+        content_sha256 TEXT,
+        decision TEXT,
+        reason TEXT,
+        result TEXT
+      );
     `);
+    const agentSessionColumns = this.queryUnlocked("PRAGMA table_info(agent_sessions)")
+      .map((row) => row.name as string);
+    if (!agentSessionColumns.includes("native_session_id")) {
+      this.exec("ALTER TABLE agent_sessions ADD COLUMN native_session_id TEXT");
+    }
     this.initialized = true;
+    this.flushIfFileBacked();
+    };
+    if (this.dbPath) {
+      withCrossProcessFileLock(`${this.dbPath}.lock`, initialize);
+    } else {
+      initialize();
+    }
   }
 
   private exec(sql: string): void {
@@ -129,6 +176,16 @@ export class SqlPersistence {
   }
 
   private query(sql: string, params: SqlValue[] = []): DbRow[] {
+    if (this.dbPath) {
+      return withCrossProcessFileLock(`${this.dbPath}.lock`, () => {
+        this.reloadFromDisk();
+        return this.queryUnlocked(sql, params);
+      });
+    }
+    return this.queryUnlocked(sql, params);
+  }
+
+  private queryUnlocked(sql: string, params: SqlValue[] = []): DbRow[] {
     if (!this.db) throw new Error("Persistence not initialized");
     const stmt = this.db.prepare(sql);
     const rows: DbRow[] = [];
@@ -143,7 +200,17 @@ export class SqlPersistence {
     return rows;
   }
 
-  private run(sql: string, params: SqlValue[] = []): void {
+  private run(sql: string, params: SqlValue[] = []): number {
+    if (this.dbPath) {
+      return withCrossProcessFileLock(`${this.dbPath}.lock`, () => {
+        this.reloadFromDisk();
+        return this.runUnlocked(sql, params);
+      });
+    }
+    return this.runUnlocked(sql, params);
+  }
+
+  private runUnlocked(sql: string, params: SqlValue[] = []): number {
     if (!this.db) throw new Error("Persistence not initialized");
     const stmt = this.db.prepare(sql);
     try {
@@ -152,6 +219,28 @@ export class SqlPersistence {
     } finally {
       stmt.free();
     }
+    const modified = typeof this.db.getRowsModified === "function" ? this.db.getRowsModified() : 0;
+    this.flushIfFileBacked();
+    return modified;
+  }
+
+  /** Reload the latest atomically-replaced database snapshot while holding the file lock. */
+  private reloadFromDisk(): void {
+    if (!this.dbPath || !this.initialized || !fs.existsSync(this.dbPath)) return;
+    const SQL = getSqlModuleSync();
+    const existing = fs.readFileSync(this.dbPath);
+    if (this.db) this.db.close();
+    this.db = new SQL.Database(new Uint8Array(existing));
+  }
+
+  /** Persist database to disk atomically when dbPath is configured. */
+  flushIfFileBacked(): void {
+    if (!this.dbPath || !this.db) return;
+    const dir = dirname(this.dbPath);
+    fs.mkdirSync(dir, { recursive: true });
+    const tmpPath = `${this.dbPath}.${process.pid}.${Date.now()}.tmp`;
+    fs.writeFileSync(tmpPath, this.db.export());
+    fs.renameSync(tmpPath, this.dbPath);
   }
 
   /** Export the database to a Uint8Array for file persistence. */
@@ -296,14 +385,15 @@ export class SqlPersistence {
 
   createAgentSession(session: AgentSessionImport): void {
     this.run(
-      `INSERT INTO agent_sessions (id, task_id, agent, executable_path, version, cwd,
+      `INSERT INTO agent_sessions (id, task_id, agent, executable_path, native_session_id, version, cwd,
         started_at, exited_at, exit_code, terminated)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         session.id,
         session.taskId,
         session.agent,
         session.executablePath,
+        session.nativeSessionId ?? null,
         session.version ?? null,
         session.cwd,
         session.startedAt ?? null,
@@ -325,6 +415,7 @@ export class SqlPersistence {
     setField(session.taskId, "task_id");
     setField(session.agent, "agent");
     setField(session.executablePath, "executable_path");
+    setField(session.nativeSessionId, "native_session_id");
     setField(session.version, "version");
     setField(session.cwd, "cwd");
     setField(session.startedAt, "started_at");
@@ -343,6 +434,7 @@ export class SqlPersistence {
         taskId: r.task_id as string,
         agent: r.agent as AgentSessionImport["agent"],
         executablePath: r.executable_path as string,
+        nativeSessionId: (r.native_session_id as string) ?? undefined,
         version: (r.version as string) ?? undefined,
         cwd: r.cwd as string,
         startedAt: (r.started_at as string) ?? undefined,
@@ -400,9 +492,110 @@ export class SqlPersistence {
   }
 
   getApprovalsForTask(taskId: string): ApprovalImport[] {
-    return this.query(`SELECT * FROM approvals WHERE task_id = ?`, [taskId]).map(
+    return this.query(`SELECT * FROM approvals WHERE task_id = ? ORDER BY created_at DESC`, [taskId]).map(
       (r) => this.rowToApproval(r),
     );
+  }
+
+  listApprovals(filter?: {
+    taskId?: string;
+    sessionId?: string;
+    decision?: ApprovalImport["decision"];
+  }): ApprovalImport[] {
+    let sql = `SELECT * FROM approvals`;
+    const params: SqlValue[] = [];
+    const clauses: string[] = [];
+    if (filter?.taskId) {
+      clauses.push(`task_id = ?`);
+      params.push(filter.taskId);
+    }
+    if (filter?.sessionId) {
+      clauses.push(`session_id = ?`);
+      params.push(filter.sessionId);
+    }
+    if (filter?.decision) {
+      clauses.push(`decision = ?`);
+      params.push(filter.decision);
+    }
+    if (clauses.length > 0) sql += ` WHERE ` + clauses.join(` AND `);
+    sql += ` ORDER BY created_at DESC`;
+    return this.query(sql, params).map((r) => this.rowToApproval(r));
+  }
+
+  /**
+   * Atomically mark an approved approval as consumed iff it is currently
+   * in `approved` state and its nonce matches. Returns true if consumed.
+   */
+  consumeApprovalAtomic(id: string, nonce: string, consumedAt: string): boolean {
+    const modified = this.run(
+      `UPDATE approvals SET decision = 'consumed', consumed_at = ?
+       WHERE id = ? AND nonce = ? AND decision = 'approved'`,
+      [consumedAt, id, nonce],
+    );
+    return modified === 1;
+  }
+
+  /** Expire all pending approvals whose expires_at <= nowIso. */
+  expirePastDueApprovals(nowIso: string): number {
+    return this.run(
+      `UPDATE approvals SET decision = 'expired', failure_reason = 'Approval expired'
+       WHERE decision = 'pending' AND expires_at <= ?`,
+      [nowIso],
+    );
+  }
+
+  /** Cancel all pending or approved approvals belonging to a revoked session. */
+  revokeApprovalsForSession(sessionId: string, revokedAt: string): number {
+    return this.run(
+      `UPDATE approvals SET decision = 'cancelled', revoked_at = ?, failure_reason = 'Session revoked'
+       WHERE session_id = ? AND decision IN ('pending', 'approved')`,
+      [revokedAt, sessionId],
+    );
+  }
+
+  // ---------------- Audit events (metadata-only) ----------------
+
+  appendAuditEvent(entry: AuditEventImport): void {
+    this.run(
+      `INSERT INTO audit_events (timestamp, event, task_id, project_id, agent_session_id,
+        approval_id, operation, target, content_sha256, decision, reason, result)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        entry.timestamp,
+        entry.event,
+        entry.taskId,
+        entry.projectId,
+        entry.agentSessionId ?? null,
+        entry.approvalId ?? null,
+        entry.operation ?? null,
+        entry.target ?? null,
+        entry.contentSha256 ?? null,
+        entry.decision ?? null,
+        entry.reason ?? null,
+        entry.result ?? null,
+      ],
+    );
+  }
+
+  getAuditEvents(taskId?: string, limit = 200): AuditEventImport[] {
+    const sql = taskId
+      ? `SELECT * FROM audit_events WHERE task_id = ? ORDER BY id DESC LIMIT ?`
+      : `SELECT * FROM audit_events ORDER BY id DESC LIMIT ?`;
+    const params: SqlValue[] = taskId ? [taskId, limit] : [limit];
+    return this.query(sql, params).map((r) => ({
+      timestamp: r.timestamp as string,
+      event: r.event as string,
+      taskId: r.task_id as string,
+      projectId: r.project_id as string,
+      agentSessionId: (r.agent_session_id as string) ?? undefined,
+      approvalId: (r.approval_id as string) ?? undefined,
+      operation: (r.operation as string) ?? undefined,
+      target: (r.target as string) ?? undefined,
+      contentSha256: (r.content_sha256 as string) ?? undefined,
+      decision: (r.decision as string) ?? undefined,
+      reason: (r.reason as string) ?? undefined,
+      result: (r.result as "success" | "failure") ?? undefined,
+    }));
   }
 
   updateApproval(approval: Partial<ApprovalImport> & { id: string }): void {
@@ -549,6 +742,7 @@ export interface AgentSessionImport {
   taskId: string;
   agent: "opencode" | "codex" | "claude";
   executablePath: string;
+  nativeSessionId?: string;
   version?: string;
   cwd: string;
   startedAt?: string;
@@ -629,4 +823,19 @@ export interface BlueprintImport {
   updatedAt: string;
   plannerInvocations: number;
   reviewerInvocations: number;
+}
+
+export interface AuditEventImport {
+  timestamp: string;
+  event: string;
+  taskId: string;
+  projectId: string;
+  agentSessionId?: string;
+  approvalId?: string;
+  operation?: string;
+  target?: string;
+  contentSha256?: string;
+  decision?: string;
+  reason?: string;
+  result?: "success" | "failure";
 }

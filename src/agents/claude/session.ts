@@ -10,6 +10,7 @@
  */
 
 import type { AgentSession } from "../../core/task-types.js";
+import type { SqlPersistence } from "../../core/persistence.js";
 import { ClaudeAdapter } from "./adapter.js";
 import type { AgentResult } from "../base.js";
 
@@ -24,7 +25,10 @@ export interface ClaudeSession {
 export class ClaudeSessionTracker {
   private sessions = new Map<string, ClaudeSession>();
 
-  constructor(private adapter: ClaudeAdapter) {}
+  constructor(
+    private adapter: ClaudeAdapter,
+    private persistence?: SqlPersistence,
+  ) {}
 
   async create(
     session: AgentSession,
@@ -40,8 +44,31 @@ export class ClaudeSessionTracker {
     });
 
     const startedAt = new Date();
+    const finishedAt = new Date();
+    const persistedSession: AgentSession = result.nativeSessionId
+      ? { ...session, nativeSessionId: result.nativeSessionId }
+      : session;
+    if (this.persistence) {
+      const record = {
+        id: persistedSession.id,
+        taskId: persistedSession.taskId,
+        agent: "claude" as const,
+        executablePath: persistedSession.executablePath,
+        nativeSessionId: persistedSession.nativeSessionId,
+        version: persistedSession.version,
+        cwd: persistedSession.cwd,
+        startedAt: persistedSession.startedAt ?? startedAt.toISOString(),
+        exitedAt: finishedAt.toISOString(),
+        exitCode: result.exitCode ?? undefined,
+        terminated: result.terminated,
+      };
+      const existing = this.persistence.getAgentSessionsForTask(persistedSession.taskId)
+        .some((item) => item.id === persistedSession.id);
+      if (existing) this.persistence.updateAgentSession(record);
+      else this.persistence.createAgentSession(record);
+    }
     const tracked: ClaudeSession = {
-      session,
+      session: persistedSession,
       adapter: this.adapter,
       startedAt,
       lastResult: result,

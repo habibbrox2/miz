@@ -2,31 +2,61 @@
 /**
  * SpecWeft MCP server — stdio transport for OpenCode Desktop integration.
  *
- * Run with: node dist/mcp/server.js
- * Configured in OpenCode Desktop's MCP settings as a local stdio server.
- *
+ * Each stdio client gets its own process, but all processes share a durable
+ * SQL metadata database and a separately locked task-orchestration state file.
  * This server is part of SpecWeft, NOT MyDesktopMcpServer.
  */
-
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import {
   ListToolsRequestSchema,
   CallToolRequestSchema,
 } from "@modelcontextprotocol/sdk/types.js";
+import { dirname, join } from "node:path";
 import { SqlPersistence } from "../core/persistence.js";
 import { EventHandler } from "../core/event-handler.js";
 import { TaskManager } from "../core/task-manager.js";
 import { GitService } from "../core/git-service.js";
+import { TaskOrchestrationStore, defaultOrchestrationStatePath } from "../core/task-orchestration-store.js";
 import { ApprovalManager } from "../security/approval-manager.js";
 import { OpencodeIntegration } from "./opencode-integration.js";
 
 async function main() {
-  const persistence = new SqlPersistence();
+  const orchestrationStatePath = defaultOrchestrationStatePath();
+  const persistence = new SqlPersistence({
+    dbPath: join(dirname(orchestrationStatePath), "specweft.db"),
+  });
   await persistence.init();
 
+  const orchestrationStore = new TaskOrchestrationStore({
+    statePath: orchestrationStatePath,
+  });
+  await orchestrationStore.recoverExpiredLeases();
+
   const events = new EventHandler();
-  const taskManager = new TaskManager({ persistence, events });
+  const taskManager = new TaskManager({
+    persistence,
+    events,
+    orchestrationStore,
+  });
+
+  // Reconcile non-terminal SQL tasks with the persistent queue. Interrupted
+  // implementation/verification tasks are paused, never silently restarted.
+  const queueEntries = await orchestrationStore.listQueue();
+  const queuedIds = new Set(queueEntries.map((entry) => entry.taskId));
+  for (const task of taskManager.listTasks()) {
+    if (["COMPLETED", "FAILED", "CANCELLED"].includes(task.status)) continue;
+    if (queuedIds.has(task.id)) continue;
+    const interrupted = ["IMPLEMENTING", "VERIFYING", "REVIEW_PENDING"].includes(task.status);
+    await orchestrationStore.enqueue({
+      taskId: task.id,
+      projectId: task.projectId,
+      title: task.title,
+      description: task.description,
+      status: interrupted ? "paused" : "queued",
+    });
+  }
+
   const gitService = new GitService();
   const approvalManager = new ApprovalManager({
     persistence,
@@ -37,10 +67,11 @@ async function main() {
     taskManager,
     gitService,
     approvalManager,
+    orchestrationStore,
   });
 
   const server = new Server(
-    { name: "specweft", version: "0.1.0" },
+    { name: "specweft", version: "0.2.0" },
     { capabilities: { tools: {} } },
   );
 

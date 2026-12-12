@@ -15,6 +15,8 @@ import {
   type ChildProcess,
   execFileSync,
 } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
 import {
   AgentAdapter,
   AgentKind,
@@ -25,6 +27,47 @@ import {
 
 export type { AgentResult };
 
+function resolveDefaultOpenCodeExecutable(): string {
+  if (process.platform === "win32" && process.env.APPDATA) {
+    const cliRoot = path.join(process.env.APPDATA, "ai.opencode.desktop", "cli");
+    try {
+      const versions = fs.readdirSync(cliRoot, { withFileTypes: true })
+        .filter((entry) => entry.isDirectory() && /^\d+\.\d+\.\d+-x64$/.test(entry.name))
+        .map((entry) => entry.name)
+        .sort((a, b) =>
+          b.replace(/-x64$/, "").localeCompare(a.replace(/-x64$/, ""), undefined, { numeric: true }),
+        );
+      for (const version of versions) {
+        const candidate = path.join(cliRoot, version, "opencode-cli.exe");
+        if (fs.existsSync(candidate)) return candidate;
+      }
+    } catch {
+      // Fall back to PATH resolution when the Desktop-managed CLI is absent.
+    }
+  }
+  return "opencode";
+}
+
+function extractOpenCodeSessionId(output: string): string | undefined {
+  for (const line of output.split(/\r?\n/)) {
+    try {
+      const event = JSON.parse(line) as {
+        sessionID?: unknown;
+        sessionId?: unknown;
+        type?: unknown;
+      };
+      if (typeof event.sessionID === "string") return event.sessionID;
+      if (typeof event.sessionId === "string") return event.sessionId;
+      if (event.type === "session.created" && typeof event.sessionID === "string") {
+        return event.sessionID;
+      }
+    } catch {
+      // Ignore non-JSON progress lines; JSON mode may still emit diagnostics.
+    }
+  }
+  return undefined;
+}
+
 export interface OpenCodeAdapterOptions {
   /** Path to the opencode executable. Defaults to resolving "opencode" on PATH. */
   executablePath?: string;
@@ -34,10 +77,12 @@ export class OpenCodeAdapter implements AgentAdapter {
   readonly kind: AgentKind = "opencode";
   readonly executablePath: string;
   readonly capabilities: AgentCapabilities = {
-    supportsJsonOutput: false,
+    supportsJsonOutput: true,
     supportsNonInteractive: true,
     supportsTimeout: true,
     supportsCancellation: true,
+    // Native resume arguments are implemented, but real CLI E2E has not yet
+    // been validated. Keep capability false until that test is completed.
     supportsSessionResume: false,
   };
 
@@ -45,7 +90,7 @@ export class OpenCodeAdapter implements AgentAdapter {
 
   constructor(options: OpenCodeAdapterOptions = {}) {
     this.executablePath =
-      options.executablePath ?? process.env.SPECWEFT_OPENCODE_PATH ?? "opencode";
+      options.executablePath ?? process.env.SPECWEFT_OPENCODE_PATH ?? resolveDefaultOpenCodeExecutable();
   }
 
   async detect(): Promise<boolean> {
@@ -76,12 +121,15 @@ export class OpenCodeAdapter implements AgentAdapter {
   async start(input: AgentStartInput): Promise<AgentResult> {
     const startTime = Date.now();
 
-    // Build argument array: executable + task brief. No shell concatenation.
-    const args: string[] = [];
-    if (input.taskBrief) {
-      args.push("--task", input.taskBrief);
-    }
-    args.push("--cwd", input.workingDirectory);
+    // OpenCode's documented non-interactive interface is "run".
+    // A native ID resumes that exact session; omission creates a new session.
+    const nativeSessionId = input.resumeFromSessionId ?? input.session.nativeSessionId;
+    const args: string[] = [
+      "run",
+      ...(nativeSessionId ? ["--session", nativeSessionId] : []),
+      "--format", "json",
+      input.taskBrief,
+    ];
 
     const proc = spawn(this.executablePath, args, {
       cwd: input.workingDirectory,
@@ -127,21 +175,16 @@ export class OpenCodeAdapter implements AgentAdapter {
 
     this.running.set(input.session.id, { proc });
 
-    // Read stdin once to signal brief delivery (non-blocking; ignore errors).
-    try {
-      if (input.taskBrief && proc.stdin) {
-        proc.stdin.write(input.taskBrief);
-        proc.stdin.end();
-      }
-    } catch {
-      // stdin may not be supported; brief was passed as argument instead.
-    }
+    // The task brief is passed as a positional argument to "opencode run".
+    proc.stdin?.end();
 
     return new Promise<AgentResult>((resolve) => {
       const check = () => {
         if (settled) {
+          const nativeId = extractOpenCodeSessionId(stdout) ?? nativeSessionId;
           resolve({
             sessionId: input.session.id,
+            nativeSessionId: nativeId,
             exitCode,
             stdout,
             stderr,
@@ -193,6 +236,18 @@ export class OpenCodeAdapter implements AgentAdapter {
         reason: `Could not resolve OpenCode version at ${this.executablePath}`,
       };
     }
-    return { compatible: true, reason: `OpenCode ${version}` };
+    try {
+      const help = execFileSync(this.executablePath, ["run", "--help"], {
+        stdio: ["ignore", "pipe", "pipe"],
+        timeout: 5000,
+        encoding: "utf-8",
+      }) as unknown as string;
+      if (!help.includes("--session") || !help.includes("--format")) {
+        return { compatible: false, reason: "OpenCode run is missing required --session/--format flags" };
+      }
+      return { compatible: true, reason: `OpenCode ${version}; run/session resume flags verified` };
+    } catch {
+      return { compatible: false, reason: "Could not verify OpenCode run/session resume flags" };
+    }
   }
 }

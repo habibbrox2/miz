@@ -5,7 +5,7 @@
 
 This guide walks through using SpecWeft to manage a development task end to end.
 
-**Important:** This MVP does **not** enforce OS-level isolation. Agents run with your full user privileges. Do not run untrusted agent sessions with write or terminal access. See `docs/known-limitations.md`.
+**Important:** SpecWeft uses host-native execution, not a separate sandbox. Agents and commands run with your current user permissions. Approval applies only to operations routed through SpecWeft; native agent tools may bypass it. Use only trusted agents, repositories, skills, and MCP servers. See `docs/architecture/host-native-execution.md`.
 
 ## The SpecWeft workflow
 
@@ -13,11 +13,11 @@ This guide walks through using SpecWeft to manage a development task end to end.
 2. **Analyze & classify** — SpecWeft classifies the task (small / medium / complex / critical).
 3. **Generate a blueprint** — a structured implementation contract (when planning is warranted).
 4. **Approve the blueprint** — review and approve before implementation.
-5. **Create a workspace** — isolated scratch area for the agent.
+5. **Create a workspace** — an organized scratch area for task files and evidence (not an OS-enforced isolation boundary).
 6. **Implement** — OpenCode implements the approved scope.
 7. **Verify** — run tests and static checks; capture evidence.
 8. **Review (optional)** — Claude Reviewer on the diff, for medium+ tasks.
-9. **Approve protected operations** — each file write, terminal command, and Git write needs your explicit approval.
+9. **Approve protected operations** — file writes, terminal commands, and Git writes routed through SpecWeft require approval; native agent tools may bypass these workflows.
 10. **Complete** — produce a final report.
 
 ## Using SpecWeft through OpenCode Desktop (MCP)
@@ -124,13 +124,13 @@ Once consumed, an approval cannot be reused. Any change to the operation (path, 
 
 ## Isolation probe
 
-Before allowing an agent to write or run commands, check what OS-level isolation is available:
+Check the active execution mode and optional host capabilities:
 
 ```
 specweft.probe_isolation({})
 ```
 
-This is read-only and changes nothing. It reports whether restricted tokens, NTFS ACLs, Job Objects, etc. are usable on your host.
+This is read-only and changes nothing. It reports that host-native mode is active; other OS capability checks are informational only. It does not start a sandbox or restrict agent permissions. Commands inherit your current user permissions.
 
 ## Verification
 
@@ -152,5 +152,5 @@ When a task reaches `COMPLETED`, produce a final report containing: task summary
 
 - **Never** share your approval decision without reviewing the exact command or file path.
 - **Never** reuse an approval for a different operation.
-- **Never** run untrusted agents with write access until OS isolation is implemented.
+- **Only run trusted agents, repositories, skills, and MCP servers** with write or terminal access in host-native mode; processes inherit your current user permissions and native tools may bypass SpecWeft approvals.
 - **Keep secrets out** of task descriptions, blueprints, and approval purposes.

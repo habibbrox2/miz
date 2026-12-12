@@ -57,11 +57,11 @@ describe("isolation probe", () => {
     expect(result.checks.length).toBeGreaterThan(0);
     expect(result.summary.total).toBe(result.checks.length);
     expect(result.summary.available + result.summary.denied).toBe(result.summary.total);
-    expect(["restricted-token-acl", "job-object-only", "vm-sandbox", "unsupported"].includes(result.recommendation)).toBe(true);
+    expect(result.recommendation).toBe("host-native");
     expect(typeof result.reason).toBe("string");
   });
 
-  it("recommends restricted-token-acl when admin + icacls available", () => {
+  it("keeps host-native mode when admin + icacls are available", () => {
     mockExec("whoami", "ALIF-HOME\\admin");
     mockExec("whoami-groups", "Mandatory Label\\High Mandatory Level\n... S-1-5-32-544 ...");
     mockExec("icacls", "icacls help");
@@ -69,11 +69,11 @@ describe("isolation probe", () => {
     mockExec("fsutil", "File System Name : NTFS");
     const result = probeIsolation();
     expect(result.host.isAdmin).toBe(true);
-    expect(result.recommendation).toBe("restricted-token-acl");
-    expect(result.reason).toContain("restricted token");
+    expect(result.recommendation).toBe("host-native");
+    expect(result.reason).toContain("OS isolation checks are informational only");
   });
 
-  it("recommends job-object-only when not admin but Windows available", () => {
+  it("keeps host-native mode when not admin", () => {
     mockExec("whoami", "ALIF-HOME\\user");
     mockExec("whoami-groups", ""); // no admin
     mockExec("icacls", "");
@@ -81,8 +81,8 @@ describe("isolation probe", () => {
     mockExec("fsutil", "");
     const result = probeIsolation();
     expect(result.host.isAdmin).toBe(false);
-    expect(result.recommendation).toBe("job-object-only");
-    expect(result.reason).toContain("lifecycle control");
+    expect(result.recommendation).toBe("host-native");
+    expect(result.reason).toContain("current user's permissions");
   });
 
   it("reports integrity level when detectable", () => {

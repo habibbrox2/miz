@@ -129,15 +129,15 @@ node dist/src/dashboard/server.js
 
 একবার ব্যবহৃত অনুমোদন আবার ব্যবহার করা যায় না। অপারেশনে যেকোনো পরিবর্তনের (পথ, আর্গুমেন্ট, কন্টেন্ট) জন্য নতুন অনুমোদন প্রয়োজন।
 
-## আইসোলেশন প্রোব
+## Host-native execution status
 
-এজেন্টকে রাইট বা কমান্ড চালানোর আগে দেখুন আপনার হোস্টে কী الملكیت системи আছে:
+বর্তমান execution mode এবং ঐচ্ছিক host capability-এর তথ্য দেখতে:
 
 ```json
 specweft.probe_isolation({})
 ```
 
-এটি শুধু পড়া-লেখা নয়, কিছু পরিবর্তন নয়। এটি আপনার হোস্টে রেস্ট্রিক্টেড টোকেন, এনটিএফএস এসিএল, জব Objekte ইত্যাদি কি না রিপোর্ট করে।
+এটি read-only; কোনো Sandbox, VM বা Job Object runner চালু করে না। Host-native mode-এ agent ও command আপনার বর্তমান Windows user permission নিয়েই চলে। অন্য OS capability-গুলো শুধু informational; এগুলো agent-কে isolate করে না।
 
 ## যাচাইকরণ
 

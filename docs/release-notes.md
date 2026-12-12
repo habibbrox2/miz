@@ -51,7 +51,7 @@ This is the first functional release of SpecWeft. It implements the complete con
 
 ### Security posture
 
-**This MVP does not provide a security boundary.** Agents run with the interactive user's full privileges. Approvals and policy are software controls only and can be bypassed by native agent tools. Do **not** run untrusted agents with write or terminal access until OS-level isolation is implemented and tested. See `docs/known-limitations.md`.
+**This release uses host-native execution, not a sandbox.** Agents and commands run with the current user's permissions. Approvals and policy are application-level workflow controls and native agent tools may bypass them. Use only trusted agents, repositories, skills, and MCP servers. Use a separate OS account or real OS isolation when strong containment is required. See `docs/architecture/host-native-execution.md` and `docs/known-limitations.md`.
 
 ### Branding
 

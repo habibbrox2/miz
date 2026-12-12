@@ -5,6 +5,9 @@
  * and isolation probe through the MCP tool dispatch surface.
  */
 
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { SqlPersistence } from "../../../src/core/persistence.js";
 import { EventHandler } from "../../../src/core/event-handler.js";
@@ -13,11 +16,16 @@ import { GitService } from "../../../src/core/git-service.js";
 import { ApprovalManager } from "../../../src/security/approval-manager.js";
 import { PolicyEngine } from "../../../src/security/policy-engine.js";
 import { OpencodeIntegration } from "../../../src/mcp/opencode-integration.js";
+import { TaskOrchestrationStore } from "../../../src/core/task-orchestration-store.js";
 
 function makeIntegration() {
+  const stateDirectory = fs.mkdtempSync(path.join(os.tmpdir(), "specweft-mcp-test-"));
+  const orchestrationStore = new TaskOrchestrationStore({
+    statePath: path.join(stateDirectory, "orchestration.json"),
+  });
   const persistence = new SqlPersistence();
   const events = new EventHandler();
-  const taskManager = new TaskManager({ persistence, events });
+  const taskManager = new TaskManager({ persistence, events, orchestrationStore });
   const gitService = new GitService();
   const approvalManager = new ApprovalManager({
     persistence,
@@ -37,23 +45,27 @@ function makeIntegration() {
     taskManager,
     gitService,
     approvalManager,
+    orchestrationStore,
   });
-  return { persistence, integration, policyEngine };
+  return { persistence, integration, policyEngine, orchestrationStore, stateDirectory };
 }
 
 describe("OpenCode MCP integration", () => {
   let persistence: SqlPersistence;
   let integration: OpencodeIntegration;
+  let stateDirectory: string;
 
   beforeEach(async () => {
     const m = makeIntegration();
     persistence = m.persistence;
     integration = m.integration;
+    stateDirectory = m.stateDirectory;
     await persistence.init();
   });
 
   afterEach(() => {
     persistence.close();
+    fs.rmSync(stateDirectory, { recursive: true, force: true });
   });
 
   it("exposes the expected MCP tools", () => {
@@ -62,6 +74,18 @@ describe("OpenCode MCP integration", () => {
     expect(names).toContain("specweft.create_task");
     expect(names).toContain("specweft.get_task");
     expect(names).toContain("specweft.list_tasks");
+    expect(names).toContain("specweft.transition_task");
+    expect(names).toContain("specweft.queue.list");
+    expect(names).toContain("specweft.queue.claim_next");
+    expect(names).toContain("specweft.queue.heartbeat");
+    expect(names).toContain("specweft.queue.release");
+    expect(names).toContain("specweft.queue.checkpoint");
+    expect(names).toContain("specweft.queue.prepare_model_switch");
+    expect(names).toContain("specweft.queue.resume_ack");
+    expect(names).toContain("specweft.queue.lock_status");
+    expect(names).toContain("specweft.queue.recover");
+    expect(names).toContain("specweft.queue.requeue");
+    expect(names).toContain("specweft.queue.cancel_active");
     expect(names).toContain("specweft.cancel_task");
     expect(names).toContain("specweft.list_approvals");
     expect(names).toContain("specweft.decide_approval");
@@ -89,6 +113,199 @@ describe("OpenCode MCP integration", () => {
     const got = await integration.callTool("specweft.get_task", { taskId });
     expect(got.ok).toBe(true);
     expect((got.data as { status: string }).status).toBe("CREATED");
+  });
+
+  it("requires a project execution lock before implementation can start", async () => {
+    const created = await integration.callTool("specweft.create_task", {
+      projectId: "proj-lock-required",
+      title: "Locked implementation",
+      description: "Must not start without the project lock",
+    });
+    const taskId = (created.data as { taskId: string }).taskId;
+    const transition = await integration.callTool("specweft.transition_task", {
+      taskId,
+      nextStatus: "IMPLEMENTING",
+    });
+    expect(transition.ok).toBe(false);
+    expect(transition.error).toContain("execution lock");
+  });
+
+  it("adds new tasks to the persistent FIFO queue", async () => {
+    const created = await integration.callTool("specweft.create_task", {
+      projectId: "proj-queue",
+      title: "Queued task",
+      description: "Wait until the active task completes",
+    });
+    const taskId = (created.data as { taskId: string }).taskId;
+    const listed = await integration.callTool("specweft.queue.list", { projectId: "proj-queue" });
+    expect(listed.ok).toBe(true);
+    expect((listed.data as Array<{ taskId: string; status: string }>)).toEqual([
+      expect.objectContaining({ taskId, status: "queued" }),
+    ]);
+  });
+
+  it("claims FIFO work, checkpoints before a model switch, and requires resume acknowledgement", async () => {
+    const created = await integration.callTool("specweft.create_task", {
+      projectId: "proj-switch",
+      title: "Switch-safe task",
+      description: "Do not restart this task when the model changes",
+    });
+    const taskId = (created.data as { taskId: string }).taskId;
+    const claimed = await integration.callTool("specweft.queue.claim_next", {
+      projectId: "proj-switch",
+      ownerSessionId: "session-switch",
+    });
+    const { lock } = claimed.data as { lock: { token: string } };
+    expect(lock.token).toBeTruthy();
+
+    const competingClaim = await integration.callTool("specweft.queue.claim_next", {
+      projectId: "proj-switch",
+      ownerSessionId: "session-other",
+    });
+    expect((competingClaim.data as { claimed: boolean }).claimed).toBe(false);
+
+    const prepared = await integration.callTool("specweft.queue.prepare_model_switch", {
+      taskId,
+      projectId: "proj-switch",
+      ownerSessionId: "session-switch",
+      lockToken: lock.token,
+      userRequest: "Implement the feature",
+      completedSteps: ["inspect"],
+      remainingSteps: ["implement", "verify"],
+      nextAction: "Implement the next remaining step",
+      changedFiles: [],
+      git: { branch: "feature", head: "abc123" },
+      tests: [],
+      knownBlockers: [],
+      agent: { kind: "opencode", sessionId: "session-switch", model: "model-a" },
+    });
+    const checkpoint = (prepared.data as { checkpoint: { integritySha256: string; status: string } }).checkpoint;
+    expect(checkpoint.status).toBe("switch-pending");
+
+    const acknowledged = await integration.callTool("specweft.queue.resume_ack", {
+      projectId: "proj-switch",
+      taskId,
+      ownerSessionId: "session-switch",
+      lockToken: lock.token,
+      expectedCheckpointHash: checkpoint.integritySha256,
+    });
+    expect(acknowledged.ok).toBe(true);
+    expect((acknowledged.data as { status: string }).status).toBe("active");
+
+    for (const nextStatus of [
+      "ANALYZING",
+      "BLUEPRINT_PENDING",
+      "BLUEPRINT_APPROVED",
+      "WORKSPACE_READY",
+      "IMPLEMENTATION_PENDING",
+      "IMPLEMENTING",
+      "VERIFICATION_PENDING",
+      "VERIFYING",
+      "REVIEW_PENDING",
+    ]) {
+      const transitioned = await integration.callTool("specweft.transition_task", {
+        taskId,
+        nextStatus,
+        ...(nextStatus === "IMPLEMENTING" ? {
+          ownerSessionId: "session-switch",
+          lockToken: lock.token,
+        } : {}),
+      });
+      expect(transitioned.ok).toBe(true);
+    }
+
+    const released = await integration.callTool("specweft.queue.release", {
+      projectId: "proj-switch",
+      taskId,
+      ownerSessionId: "session-switch",
+      lockToken: lock.token,
+      outcome: "completed",
+    });
+    expect(released.ok).toBe(true);
+  });
+
+  it("does not allow an active task to be cancelled through the queued-task cancellation path", async () => {
+    const created = await integration.callTool("specweft.create_task", {
+      projectId: "proj-active-cancel",
+      title: "Protected active task",
+      description: "Active task cancellation must not be implicit",
+    });
+    const taskId = (created.data as { taskId: string }).taskId;
+    await integration.callTool("specweft.queue.claim_next", {
+      projectId: "proj-active-cancel",
+      ownerSessionId: "session-active",
+    });
+
+    const cancelled = await integration.callTool("specweft.cancel_task", { taskId, reason: "test" });
+    expect(cancelled.ok).toBe(false);
+    expect(cancelled.error).toContain("explicit cancellation");
+    expect((await integration.callTool("specweft.queue.list", { projectId: "proj-active-cancel" })).data)
+      .toEqual([expect.objectContaining({ taskId, status: "active" })]);
+  });
+
+  it("requires the active owner session and fencing token to cancel an active task", async () => {
+    const created = await integration.callTool("specweft.create_task", {
+      projectId: "proj-explicit-cancel",
+      title: "Explicitly cancellable task",
+      description: "Cancellation must prove lock ownership",
+    });
+    const taskId = (created.data as { taskId: string }).taskId;
+    const claimed = await integration.callTool("specweft.queue.claim_next", {
+      projectId: "proj-explicit-cancel",
+      ownerSessionId: "session-owner",
+    });
+    const { lock } = claimed.data as { lock: { token: string } };
+
+    const forged = await integration.callTool("specweft.queue.cancel_active", {
+      projectId: "proj-explicit-cancel",
+      taskId,
+      ownerSessionId: "session-owner",
+      lockToken: "forged-token",
+    });
+    expect(forged.ok).toBe(false);
+
+    const cancelled = await integration.callTool("specweft.queue.cancel_active", {
+      projectId: "proj-explicit-cancel",
+      taskId,
+      ownerSessionId: "session-owner",
+      lockToken: lock.token,
+    });
+    expect(cancelled.ok).toBe(true);
+    expect((await integration.callTool("specweft.queue.list", {
+      projectId: "proj-explicit-cancel",
+    })).data).toEqual([expect.objectContaining({ taskId, status: "cancelled" })]);
+  });
+
+  it("rejects checkpoint writes from a session that does not own the lock", async () => {
+    const created = await integration.callTool("specweft.create_task", {
+      projectId: "proj-owner",
+      title: "Owner-bound task",
+      description: "Checkpoint requires the lock owner",
+    });
+    const taskId = (created.data as { taskId: string }).taskId;
+    const claimed = await integration.callTool("specweft.queue.claim_next", {
+      projectId: "proj-owner",
+      ownerSessionId: "session-owner",
+    });
+    const { lock } = claimed.data as { lock: { token: string } };
+
+    const result = await integration.callTool("specweft.queue.checkpoint", {
+      taskId,
+      projectId: "proj-owner",
+      ownerSessionId: "session-intruder",
+      lockToken: lock.token,
+      userRequest: "request",
+      completedSteps: [],
+      remainingSteps: ["finish"],
+      nextAction: "finish",
+      changedFiles: [],
+      git: {},
+      tests: [],
+      knownBlockers: [],
+      agent: {},
+    });
+    expect(result.ok).toBe(false);
+    expect(result.error).toContain("ownership");
   });
 
   it("lists tasks", async () => {

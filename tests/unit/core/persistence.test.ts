@@ -95,6 +95,45 @@ describe("persistence", () => {
     expect(got?.status).toBe("CREATED");
   });
 
+  it("persists native agent session IDs for CLI resume after restart", () => {
+    db.createProject(makeProject());
+    const now = new Date().toISOString();
+    db.createTask({
+      id: "task_session",
+      projectId: "proj_1",
+      title: "Resume task",
+      description: "Persist CLI native session identifiers",
+      classification: "medium",
+      status: "IMPLEMENTING",
+      priority: "normal",
+      createdAt: now,
+      updatedAt: now,
+      plannerInvocations: 0,
+    });
+    db.createAgentSession({
+      id: "agent_session_1",
+      taskId: "task_session",
+      agent: "codex",
+      executablePath: "codex",
+      nativeSessionId: "thread-native-123",
+      version: "0.174.0",
+      cwd: "F:/Development/Tools/SpecWeft",
+      startedAt: now,
+      exitedAt: now,
+      exitCode: 0,
+      terminated: false,
+    });
+
+    expect(db.getAgentSessionsForTask("task_session")[0]).toMatchObject({
+      id: "agent_session_1",
+      nativeSessionId: "thread-native-123",
+      agent: "codex",
+    });
+
+    db.updateAgentSession({ id: "agent_session_1", nativeSessionId: "thread-native-456" });
+    expect(db.getAgentSessionsForTask("task_session")[0].nativeSessionId).toBe("thread-native-456");
+  });
+
   it("lists tasks and filters by status", async () => {
     db.createProject(makeProject());
     const now = new Date().toISOString();

@@ -21,7 +21,7 @@ export interface ValidationResult {
 export function validateBlueprint(input: unknown): ValidationResult {
   const parsed = BlueprintSchema.safeParse(input);
   if (!parsed.success) {
-    const errors = parsed.error.errors.map(
+    const errors = parsed.error.issues.map(
       (e) => `${e.path.join(".") || "<root>"}: ${e.message}`,
     );
     return { valid: false, errors };

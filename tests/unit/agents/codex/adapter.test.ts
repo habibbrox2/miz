@@ -61,6 +61,10 @@ function makeFakeProc() {
 }
 
 describe("Codex adapter", () => {
+  it("does not advertise native resume until live continuation is verified", () => {
+    expect(makeAdapter().capabilities.supportsSessionResume).toBe(false);
+  });
+
   beforeEach(() => {
     vi.clearAllMocks();
     mockSpawn.mockClear();
@@ -87,8 +91,14 @@ describe("Codex adapter", () => {
     expect(await adapter.version()).toBe("codex-cli 0.174.0");
   });
 
-  it("validateInterface returns compatible when version resolves", async () => {
-    mockExecFileSync.mockReturnValue("codex-cli 0.174.0");
+  it("validateInterface verifies exec and resume flags", async () => {
+    mockExecFileSync.mockImplementation((_command: string, args: string[]) => {
+      if (args[0] === "--version") return "codex-cli 0.174.0";
+      if (args[0] === "exec" && args[1] === "resume") {
+        return "Usage: codex exec resume [OPTIONS] [SESSION_ID] [PROMPT] --json";
+      }
+      return "Usage: codex exec --json --cd <DIR>";
+    });
     const adapter = makeAdapter();
     const result = await adapter.validateInterface();
     expect(result.compatible).toBe(true);
@@ -122,11 +132,30 @@ describe("Codex adapter", () => {
     expect(mockSpawn).toHaveBeenCalledTimes(1);
     const [cmd, args] = mockSpawn.mock.calls[0];
     expect(cmd).toBe("fake-codex");
-    expect(args).toEqual(
-      expect.arrayContaining(["Write a specification for feature X", "--cwd"]),
-    );
+    expect(args).toEqual([
+      "exec", "--json", "--cd", "F:/Development/Tools/SpecWeft",
+      "Write a specification for feature X",
+    ]);
     expect(result.exitCode).toBe(0);
     expect(result.terminated).toBe(false);
+  });
+
+  it("resumes the exact native Codex thread ID", async () => {
+    const proc = makeFakeProc();
+    mockSpawn.mockReturnValue(proc);
+    const adapter = makeAdapter();
+    const promise = adapter.start({
+      session: { ...makeSession("sess_resume"), nativeSessionId: "thread-native-123" },
+      taskBrief: "Continue from checkpoint",
+      workingDirectory: "F:/Development/Tools/SpecWeft",
+      timeoutMs: 30000,
+    });
+    proc.__triggerClose(0);
+    await promise;
+    const [, args] = mockSpawn.mock.calls[0];
+    expect(args).toEqual([
+      "exec", "resume", "thread-native-123", "Continue from checkpoint", "--json",
+    ]);
   });
 
   it("cancel kills the process", async () => {

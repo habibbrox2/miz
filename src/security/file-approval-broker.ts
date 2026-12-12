@@ -3,20 +3,28 @@
  *
  * Accepts a structured proposal for file.write / file.move operations, never an
  * agent-provided arbitrary destination command. Required claims: task ID, project ID,
- * agent session ID, operation, canonical target, candidate handle/reference, SHA-256,
+ * agent session ID, operation, canonical target, candidate content SHA-256,
  * expected target state, policy version, authenticated approver, expiry, single-use nonce.
  *
- * Before presenting approval, the service resolves the target against the project
- * allowlist and displays the exact path, operation, diff, content hash, prior-state
- * expectation, and risk. On approval, the broker atomically consumes the nonce and
- * independently revalidates identity, policy, ACL, target path, reparse-point state,
- * hash, and expected target state immediately before promotion.
+ * On promotion, the broker validates path safety (no traversal, ADS, device path,
+ * symlinks/junctions/reparse points, or hard-link ambiguity), verifies expected
+ * pre-change target state and content hash, atomically consumes the single-use
+ * nonce once, and performs an atomic temp-file + rename write.
  */
 
 import crypto from "node:crypto";
+import fs from "node:fs";
+import fsp from "node:fs/promises";
+import path from "node:path";
 import type { ApprovalRecord } from "./approval-types.js";
 import { ApprovalManager } from "./approval-manager.js";
-import { PolicyEngine } from "./policy-engine.js";
+import {
+  PolicyEngine,
+  canonicalizePath,
+  hasAlternateDataStream,
+  hasTraversalSegments,
+  isDevicePath,
+} from "./policy-engine.js";
 
 export interface FileApprovalBrokerOptions {
   policyEngine: PolicyEngine;
@@ -33,6 +41,7 @@ export interface FileWriteProposal {
   readonly target: string;
   /** Candidate file content (for writes). */
   readonly candidateContent?: string;
+  /** Expected pre-change state: "absent", "exists", or "sha256:<hex>". */
   readonly expectedTargetState?: string;
   readonly purpose: string;
   readonly riskSummary: string;
@@ -42,12 +51,84 @@ export interface FileWriteProposal {
 export interface FileWriteResult {
   readonly approved: boolean;
   readonly approvalId?: string;
+  readonly nonce?: string;
   readonly reason?: string;
   readonly promoted: boolean;
 }
 
-function sha256Hex(content: string): string {
-  return `sha256:${crypto.createHash("sha256").update(content, "utf8").digest("hex")}`;
+export function sha256Hex(content: string | Buffer): string {
+  return `sha256:${crypto.createHash("sha256").update(content).digest("hex")}`;
+}
+
+/**
+ * Inspect every existing path component from root down to `targetPath` using lstatSync
+ * to reject any symbolic link / junction / reparse point. Also rejects hard-linked targets.
+ */
+export function assertNoReparseOrHardLink(targetPath: string): void {
+  if (isDevicePath(targetPath)) {
+    throw new Error("Device path rejected");
+  }
+  if (hasAlternateDataStream(targetPath)) {
+    throw new Error("Alternate data stream rejected");
+  }
+  if (hasTraversalSegments(targetPath)) {
+    throw new Error("Path traversal segments rejected");
+  }
+
+  const resolved = path.resolve(targetPath);
+  const parsed = path.parse(resolved);
+  const rel = resolved.slice(parsed.root.length);
+  const segments = rel.split(path.sep).filter(Boolean);
+
+  let current = parsed.root;
+  for (let i = 0; i < segments.length; i++) {
+    current = path.join(current, segments[i]);
+    if (!fs.existsSync(current)) {
+      // Remaining components don't exist yet; stop checking disk entries
+      break;
+    }
+    const st = fs.lstatSync(current);
+    if (st.isSymbolicLink()) {
+      throw new Error(`Symbolic link / reparse point rejected at ${current}`);
+    }
+    if (i === segments.length - 1) {
+      if (st.isDirectory()) {
+        throw new Error(`Target path is a directory: ${current}`);
+      }
+      if (st.nlink > 1) {
+        throw new Error(`Hard-link ambiguity rejected (nlink=${st.nlink}): ${current}`);
+      }
+    }
+  }
+}
+
+/** Verify expectedTargetState ("absent", "exists", or "sha256:<hex>") against disk. */
+export function verifyExpectedTargetState(targetPath: string, expectedState?: string): void {
+  if (!expectedState) return;
+  const exists = fs.existsSync(targetPath);
+  if (expectedState === "absent") {
+    if (exists) {
+      throw new Error("Target state mismatch: expected absent, file already exists");
+    }
+    return;
+  }
+  if (expectedState === "exists") {
+    if (!exists) {
+      throw new Error("Target state mismatch: expected existing file, file is absent");
+    }
+    return;
+  }
+  if (expectedState.startsWith("sha256:")) {
+    if (!exists) {
+      throw new Error("Target state mismatch: expected prior hash, file is absent");
+    }
+    const currentHash = sha256Hex(fs.readFileSync(targetPath));
+    if (currentHash !== expectedState) {
+      throw new Error(`Target state mismatch: expected ${expectedState}, got ${currentHash}`);
+    }
+    return;
+  }
+  throw new Error(`Unsupported expectedTargetState: ${expectedState}`);
 }
 
 export class FileApprovalBroker {
@@ -62,15 +143,22 @@ export class FileApprovalBroker {
   }
 
   /**
-   * Request approval for a file write. Validates the target against policy first.
-   * Returns the approval record (pending) if the request is well-formed.
+   * Request approval for a file write. Validates the target against policy and
+   * filesystem reparse/link invariants first.
    */
   async requestFileWriteApproval(
     proposal: FileWriteProposal,
     userId: string,
     sessionId: string,
   ): Promise<FileWriteResult> {
-    // Policy check: is the target allowed?
+    if (proposal.operation === "file.move") {
+      return {
+        approved: false,
+        reason: "file.move is disabled until separately authorized",
+        promoted: false,
+      };
+    }
+
     const policy = this.policyEngine.evaluate(
       "file.write",
       proposal.target,
@@ -79,6 +167,18 @@ export class FileApprovalBroker {
     );
     if (policy.decision === "DENY") {
       return { approved: false, reason: policy.reason, promoted: false };
+    }
+
+    let canonicalTarget: string;
+    try {
+      canonicalTarget = canonicalizePath(proposal.target);
+      assertNoReparseOrHardLink(canonicalTarget);
+    } catch (err) {
+      return {
+        approved: false,
+        reason: err instanceof Error ? err.message : String(err),
+        promoted: false,
+      };
     }
 
     let contentSha256: string | undefined;
@@ -94,9 +194,9 @@ export class FileApprovalBroker {
       agentSessionId: proposal.agentSessionId,
       policyVersion: this.policyVersion,
       operation: proposal.operation,
-      target: proposal.target,
+      target: canonicalTarget,
       arguments: [],
-      workingDirectory: "",
+      workingDirectory: path.dirname(canonicalTarget),
       contentSha256,
       expectedTargetState: proposal.expectedTargetState,
       purpose: proposal.purpose,
@@ -104,70 +204,85 @@ export class FileApprovalBroker {
       ttlMs: proposal.ttlMs,
     });
 
-    return { approved: true, approvalId: record.id, promoted: false };
+    return { approved: true, approvalId: record.id, nonce: record.nonce, promoted: false };
   }
 
   /**
-   * Promote (write) the approved file. Revalidates the approval binding and content
-   * hash immediately before writing. This is the trusted promotion broker — only it
-   * writes to protected project roots.
+   * Promote (atomically write) the approved file. Revalidates policy, symlink/reparse
+   * safety, expected target state, and content hash, then atomically consumes the
+   * single-use nonce ONCE before writing.
    */
   async promoteFileWrite(
     approvalId: string,
     nonce: string,
     candidateContent: string,
-  ): Promise<{ ok: true; record: ApprovalRecord } | { ok: false; reason: string }> {
-    // First consume: validates decision/approval state.
-    const first = await this.approvalManager.consumeApproval(
-      approvalId,
-      nonce,
-      {
-        taskId: "",
-        projectId: "",
-        agentSessionId: "",
-        operation: "file.write",
-        target: "",
-        contentSha256: undefined,
-      },
-    );
-    if (!first.ok) return first;
-
-    const r = first.record;
-    // Re-validate binding with actual record values.
-    const binding = await this.approvalManager.consumeApproval(
-      r.id,
-      r.nonce,
-      {
-        taskId: r.taskId,
-        projectId: r.projectId,
-        agentSessionId: r.agentSessionId,
-        operation: r.operation,
-        target: r.target,
-        contentSha256: r.contentSha256,
-      },
-    );
-    if (!binding.ok) return binding;
-
-    // Compute hash of actual candidate content and compare.
-    const actualHash = sha256Hex(candidateContent);
-    if (actualHash !== r.contentSha256) {
-      return { ok: false, reason: "Content hash mismatch at promotion time" };
+    bindingOverride?: Partial<{
+      taskId: string;
+      projectId: string;
+      agentSessionId: string;
+      target: string;
+      expectedTargetState: string;
+    }>,
+  ): Promise<{ ok: true; record: ApprovalRecord; bytesWritten: number } | { ok: false; reason: string }> {
+    const existing = this.approvalManager.getApproval(approvalId);
+    if (!existing) {
+      return { ok: false, reason: `Approval ${approvalId} not found` };
+    }
+    if (existing.operation !== "file.write") {
+      return { ok: false, reason: `Invalid operation for file promotion: ${existing.operation}` };
     }
 
-    // Policy re-check before write.
-    const policy = this.policyEngine.evaluate("file.write", r.target, "opencode", r.projectId);
+    const actualHash = sha256Hex(candidateContent);
+    const targetToCheck = bindingOverride?.target ?? existing.target;
+
+    // 1. Policy re-check before consumption or write.
+    const policy = this.policyEngine.evaluate(
+      "file.write",
+      targetToCheck,
+      "opencode",
+      bindingOverride?.projectId ?? existing.projectId,
+    );
     if (policy.decision === "DENY") {
       return { ok: false, reason: `Policy denied at promotion: ${policy.reason}` };
     }
 
-    // Write the file (trusted broker path).
-    await writeFileAtomic(r.target, candidateContent);
+    // 2. Filesystem reparse-point / hard-link / target-state check before consumption.
+    try {
+      assertNoReparseOrHardLink(targetToCheck);
+      verifyExpectedTargetState(targetToCheck, existing.expectedTargetState);
+    } catch (err) {
+      return { ok: false, reason: err instanceof Error ? err.message : String(err) };
+    }
 
-    return { ok: true, record: r };
+    // 3. Atomically consume single-use approval once with full binding.
+    const consumed = await this.approvalManager.consumeApproval(approvalId, nonce, {
+      taskId: bindingOverride?.taskId ?? existing.taskId,
+      projectId: bindingOverride?.projectId ?? existing.projectId,
+      agentSessionId: bindingOverride?.agentSessionId ?? existing.agentSessionId,
+      operation: "file.write",
+      target: targetToCheck,
+      contentSha256: actualHash,
+      expectedTargetState: bindingOverride?.expectedTargetState ?? existing.expectedTargetState,
+      policyVersion: this.policyVersion,
+    });
+    if (!consumed.ok) {
+      return consumed;
+    }
+
+    // 4. Atomic temp-file write + rename inside the target parent directory.
+    const bytes = await writeFileAtomic(consumed.record.target, candidateContent);
+    return { ok: true, record: consumed.record, bytesWritten: bytes };
   }
 }
 
-async function writeFileAtomic(target: string, content: string): Promise<void> {
-  const fs = await import("node:fs/promises");
-  await fs.writeFile(target, content, { encoding: "utf-8" });
+async function writeFileAtomic(target: string, content: string): Promise<number> {
+  const dir = path.dirname(target);
+  await fsp.mkdir(dir, { recursive: true });
+  assertNoReparseOrHardLink(target);
+  const tmpName = `.specweft-tmp-${process.pid}-${crypto.randomBytes(8).toString("hex")}`;
+  const tmpPath = path.join(dir, tmpName);
+  const buf = Buffer.from(content, "utf8");
+  await fsp.writeFile(tmpPath, buf);
+  await fsp.rename(tmpPath, target);
+  return buf.byteLength;
 }

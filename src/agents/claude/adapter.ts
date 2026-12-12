@@ -19,6 +19,7 @@
  */
 
 import { spawn, type ChildProcess, execFileSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import {
   AgentAdapter,
   AgentKind,
@@ -28,6 +29,26 @@ import {
 } from "../base.js";
 
 export type { AgentResult };
+
+function extractClaudeSessionId(output: string): string | undefined {
+  try {
+    const result = JSON.parse(output.trim()) as { session_id?: unknown; sessionId?: unknown };
+    if (typeof result.session_id === "string") return result.session_id;
+    if (typeof result.sessionId === "string") return result.sessionId;
+  } catch {
+    // Preserve the requested ID when the CLI emits non-JSON diagnostics.
+  }
+  for (const line of output.split(/\r?\n/)) {
+    try {
+      const event = JSON.parse(line) as { session_id?: unknown; sessionId?: unknown };
+      if (typeof event.session_id === "string") return event.session_id;
+      if (typeof event.sessionId === "string") return event.sessionId;
+    } catch {
+      // Ignore non-JSON lines.
+    }
+  }
+  return undefined;
+}
 
 export interface ClaudeAdapterOptions {
   /** Path to the claude executable. Defaults to resolving "claude" on PATH. */
@@ -42,6 +63,8 @@ export class ClaudeAdapter implements AgentAdapter {
     supportsNonInteractive: true,
     supportsTimeout: true,
     supportsCancellation: true,
+    // Native resume arguments are implemented, but real CLI E2E has not yet
+    // been validated. Keep capability false until that test is completed.
     supportsSessionResume: false,
   };
 
@@ -80,13 +103,13 @@ export class ClaudeAdapter implements AgentAdapter {
   async start(input: AgentStartInput): Promise<AgentResult> {
     const startTime = Date.now();
 
-    // Claude Code takes the task brief via --prompt flag.
-    // No shell concatenation — argument array only.
-    const args: string[] = [];
-    if (input.taskBrief) {
-      args.push("--prompt", input.taskBrief);
-    }
-    args.push("--cwd", input.workingDirectory);
+    // Claude Code's documented non-interactive interface is --print.
+    // --session-id establishes a durable ID; --resume continues that ID.
+    const resumeId = input.resumeFromSessionId ?? input.session.nativeSessionId;
+    const nativeSessionId = resumeId ?? randomUUID();
+    const args: string[] = resumeId
+      ? ["--print", "--output-format", "json", "--resume", resumeId, input.taskBrief]
+      : ["--print", "--output-format", "json", "--session-id", nativeSessionId, input.taskBrief];
 
     const proc = spawn(this.executablePath, args, {
       cwd: input.workingDirectory,
@@ -134,21 +157,15 @@ export class ClaudeAdapter implements AgentAdapter {
 
     this.running.set(input.session.id, { proc });
 
-    // Read stdin once to signal brief delivery (non-blocking; ignore errors).
-    try {
-      if (input.taskBrief && proc.stdin) {
-        proc.stdin.write(input.taskBrief);
-        proc.stdin.end();
-      }
-    } catch {
-      // stdin may not be supported; brief was passed via --prompt instead.
-    }
+    // The prompt is supplied as the final positional argument to --print.
+    proc.stdin?.end();
 
     return new Promise<AgentResult>((resolve) => {
       const check = () => {
         if (settled) {
           resolve({
             sessionId: input.session.id,
+            nativeSessionId: extractClaudeSessionId(stdout) ?? nativeSessionId,
             exitCode,
             stdout,
             stderr,
@@ -199,6 +216,17 @@ export class ClaudeAdapter implements AgentAdapter {
         reason: `Could not resolve Claude Code version at ${this.executablePath}`,
       };
     }
-    return { compatible: true, reason: `Claude Code ${version}` };
+    try {
+      const help = execFileSync(this.executablePath, ["--help"], {
+        stdio: ["ignore", "pipe", "pipe"], timeout: 5000, encoding: "utf-8",
+      }) as unknown as string;
+      if (!help.includes("--print") || !help.includes("--output-format") ||
+          !help.includes("--session-id") || !help.includes("--resume")) {
+        return { compatible: false, reason: "Claude Code is missing required print/JSON/session resume flags" };
+      }
+      return { compatible: true, reason: `Claude Code ${version}; print/session resume flags verified` };
+    } catch {
+      return { compatible: false, reason: "Could not verify Claude Code print/session resume flags" };
+    }
   }
 }

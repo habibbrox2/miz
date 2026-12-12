@@ -15,23 +15,53 @@
 
 import crypto from "node:crypto";
 import type { SqlPersistence } from "../core/persistence.js";
+import type { AuditLog } from "./audit-log.js";
 import type { ApprovalRecord, ApprovalDecision, CreateApprovalInput } from "./approval-types.js";
 
 export interface ApprovalManagerOptions {
   persistence: SqlPersistence;
   policyVersion: string;
   defaultTtlMs: number;
+  auditLog?: AuditLog;
+}
+
+export interface ApprovalConsumeBinding {
+  taskId: string;
+  projectId: string;
+  agentSessionId: string;
+  operation: string;
+  target: string;
+  arguments?: ReadonlyArray<string>;
+  workingDirectory?: string;
+  contentSha256?: string;
+  expectedTargetState?: string;
+  policyVersion?: string;
+}
+
+function normalizePathForBinding(p: string): string {
+  const s = p.replace(/\\/g, "/").replace(/\/+$/, "");
+  return process.platform === "win32" ? s.toLowerCase() : s;
+}
+
+function arraysEqual(a: ReadonlyArray<string>, b: ReadonlyArray<string>): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] !== b[i]) return false;
+  }
+  return true;
 }
 
 export class ApprovalManager {
   private persistence: SqlPersistence;
   private policyVersion: string;
   private defaultTtlMs: number;
+  private auditLog?: AuditLog;
 
   constructor(options: ApprovalManagerOptions) {
     this.persistence = options.persistence;
     this.policyVersion = options.policyVersion;
     this.defaultTtlMs = options.defaultTtlMs;
+    this.auditLog = options.auditLog;
   }
 
   /**
@@ -68,6 +98,18 @@ export class ApprovalManager {
     };
 
     this.persistence.createApproval(record);
+    this.auditLog?.record({
+      event: "approval.requested",
+      taskId: record.taskId,
+      projectId: record.projectId,
+      agentSessionId: record.agentSessionId,
+      approvalId: record.id,
+      operation: record.operation,
+      target: record.target,
+      contentSha256: record.contentSha256,
+      decision: "pending",
+      result: "success",
+    });
     return record;
   }
 
@@ -76,9 +118,12 @@ export class ApprovalManager {
     return this.persistence.getApproval(id) as ApprovalRecord | undefined;
   }
 
-  /** List all approvals for a task. */
-  getApprovalsForTask(taskId: string): ApprovalRecord[] {
-    return this.persistence.getApprovalsForTask(taskId) as ApprovalRecord[];
+  /** List all approvals for a task (or all tasks if omitted). */
+  getApprovalsForTask(taskId?: string): ApprovalRecord[] {
+    if (taskId) {
+      return this.persistence.getApprovalsForTask(taskId) as ApprovalRecord[];
+    }
+    return this.persistence.listApprovals() as ApprovalRecord[];
   }
 
   /**
@@ -86,18 +131,16 @@ export class ApprovalManager {
    * Expired approvals are not returned as pending.
    */
   listPendingApprovals(taskId?: string): ApprovalRecord[] {
-    const now = new Date().toISOString();
-    const all = taskId ? this.getApprovalsForTask(taskId) : [];
-    // Note: persistence doesn't have a global list-all; this is task-scoped.
-    // For a global list, the caller iterates tasks. Here we return task-scoped pending.
-    return all.filter(
-      (a) => a.decision === "pending" && new Date(a.expiresAt) > new Date(now),
-    ) as ApprovalRecord[];
+    const nowMs = Date.now();
+    const all = taskId
+      ? this.persistence.listApprovals({ taskId, decision: "pending" })
+      : this.persistence.listApprovals({ decision: "pending" });
+    return all.filter((a) => new Date(a.expiresAt).getTime() > nowMs) as ApprovalRecord[];
   }
 
   /**
    * Decide (approve or deny) a pending approval.
-   * Rejects if already decided, expired, or nonce mismatch.
+   * Rejects if already decided, expired, or not found.
    */
   async decideApproval(
     id: string,
@@ -112,6 +155,7 @@ export class ApprovalManager {
       return { ok: false, reason: `Approval ${id} already ${record.decision}` };
     }
     if (new Date(record.expiresAt) <= new Date()) {
+      this.persistence.updateApproval({ id, decision: "expired", failureReason: "Expired before decision" });
       return { ok: false, reason: `Approval ${id} expired` };
     }
 
@@ -124,25 +168,29 @@ export class ApprovalManager {
     });
 
     const updated = this.getApproval(id)!;
+    this.auditLog?.record({
+      event: "approval.decided",
+      taskId: updated.taskId,
+      projectId: updated.projectId,
+      agentSessionId: updated.agentSessionId,
+      approvalId: updated.id,
+      operation: updated.operation,
+      target: updated.target,
+      contentSha256: updated.contentSha256,
+      decision,
+      result: "success",
+    });
     return { ok: true, record: updated };
   }
 
   /**
-   * Consume a single-use approval before executing the operation.
-   * Rejects if not approved, expired, already consumed, or nonce mismatch.
-   * Binding is re-validated: any change to bound claims invalidates.
+   * Consume a single-use approval atomically before executing the operation.
+   * Rejects if not approved, expired, already consumed, or any bound claim mismatches.
    */
   async consumeApproval(
     id: string,
     nonce: string,
-    expectedBinding: {
-      taskId: string;
-      projectId: string;
-      agentSessionId: string;
-      operation: string;
-      target: string;
-      contentSha256?: string;
-    },
+    expectedBinding: ApprovalConsumeBinding,
   ): Promise<{ ok: true; record: ApprovalRecord } | { ok: false; reason: string }> {
     const record = this.persistence.getApproval(id);
     if (!record) {
@@ -155,10 +203,11 @@ export class ApprovalManager {
       return { ok: false, reason: `Nonce mismatch for approval ${id}` };
     }
     if (new Date(record.expiresAt) <= new Date()) {
+      this.persistence.updateApproval({ id, decision: "expired", failureReason: "Approval expired" });
       return { ok: false, reason: `Approval ${id} expired` };
     }
 
-    // Re-validate binding: any change invalidates the approval.
+    // Re-validate ALL bound claims: any change invalidates the approval.
     if (record.taskId !== expectedBinding.taskId) {
       return { ok: false, reason: "Task ID mismatch" };
     }
@@ -171,21 +220,61 @@ export class ApprovalManager {
     if (record.operation !== expectedBinding.operation) {
       return { ok: false, reason: "Operation mismatch" };
     }
-    if (record.target !== expectedBinding.target) {
+    if (normalizePathForBinding(record.target) !== normalizePathForBinding(expectedBinding.target)) {
       return { ok: false, reason: "Target mismatch" };
     }
-    if (expectedBinding.contentSha256 !== undefined && record.contentSha256 !== expectedBinding.contentSha256) {
+    if (expectedBinding.arguments !== undefined || record.arguments.length > 0) {
+      const expectedArgs = expectedBinding.arguments ?? [];
+      if (!arraysEqual(record.arguments, expectedArgs)) {
+        return { ok: false, reason: "Arguments mismatch" };
+      }
+    }
+    if (
+      expectedBinding.workingDirectory !== undefined &&
+      normalizePathForBinding(record.workingDirectory) !==
+        normalizePathForBinding(expectedBinding.workingDirectory)
+    ) {
+      return { ok: false, reason: "Working directory mismatch" };
+    }
+    if (
+      expectedBinding.contentSha256 !== undefined &&
+      record.contentSha256 !== expectedBinding.contentSha256
+    ) {
       return { ok: false, reason: "Content hash mismatch" };
+    }
+    if (
+      (expectedBinding.expectedTargetState !== undefined ||
+        record.expectedTargetState !== undefined) &&
+      record.expectedTargetState !== expectedBinding.expectedTargetState
+    ) {
+      return { ok: false, reason: "Expected target state mismatch" };
+    }
+    if (
+      expectedBinding.policyVersion !== undefined &&
+      record.policyVersion !== expectedBinding.policyVersion
+    ) {
+      return { ok: false, reason: "Policy version mismatch" };
     }
 
     const now = new Date().toISOString();
-    this.persistence.updateApproval({
-      id,
-      decision: "consumed",
-      consumedAt: now,
-    });
+    const consumed = this.persistence.consumeApprovalAtomic(id, nonce, now);
+    if (!consumed) {
+      return { ok: false, reason: `Approval ${id} could not be atomically consumed (already consumed or state changed)` };
+    }
 
     const updated = this.getApproval(id)!;
+    this.auditLog?.record({
+      event: "approval.consumed",
+      taskId: updated.taskId,
+      projectId: updated.projectId,
+      agentSessionId: updated.agentSessionId,
+      approvalId: updated.id,
+      operation: updated.operation,
+      target: updated.target,
+      contentSha256: updated.contentSha256,
+      decision: "consumed",
+      result: "success",
+    });
     return { ok: true, record: updated };
   }
 
@@ -198,6 +287,17 @@ export class ApprovalManager {
     if (record.decision !== "pending") return false;
 
     this.persistence.updateApproval({ id, decision: "expired" });
+    this.auditLog?.record({
+      event: "approval.expired",
+      taskId: record.taskId,
+      projectId: record.projectId,
+      agentSessionId: record.agentSessionId,
+      approvalId: record.id,
+      operation: record.operation,
+      target: record.target,
+      decision: "expired",
+      result: "success",
+    });
     return true;
   }
 
@@ -207,28 +307,34 @@ export class ApprovalManager {
   async cancelApproval(id: string): Promise<boolean> {
     const record = this.getApproval(id);
     if (!record) return false;
-    if (record.decision !== "pending") return false;
+    if (record.decision !== "pending" && record.decision !== "approved") return false;
 
     this.persistence.updateApproval({ id, decision: "cancelled" });
+    this.auditLog?.record({
+      event: "approval.cancelled",
+      taskId: record.taskId,
+      projectId: record.projectId,
+      agentSessionId: record.agentSessionId,
+      approvalId: record.id,
+      operation: record.operation,
+      target: record.target,
+      decision: "cancelled",
+      result: "success",
+    });
     return true;
   }
 
   /**
-   * Revoke a session: all pending approvals for that session are cancelled.
+   * Revoke a session: all pending or unconsumed approved requests for that session are cancelled.
    */
-  async revokeSession(_sessionId: string): Promise<number> {
-    // Approval records are keyed by ID; sessionId is a field on each record.
-    // Persistence layer doesn't support query by sessionId directly; this is a
-    // placeholder that callers implement by iterating. Return 0 here.
-    return 0;
+  async revokeSession(sessionId: string): Promise<number> {
+    return this.persistence.revokeApprovalsForSession(sessionId, new Date().toISOString());
   }
 
   /**
    * Expire all approvals past their expiry time. Called periodically.
    */
   async expireAllPastDue(): Promise<number> {
-    // Requires a global list of approvals; persistence is task-scoped.
-    // Callers should iterate tasks. Placeholder returning 0.
-    return 0;
+    return this.persistence.expirePastDueApprovals(new Date().toISOString());
   }
 }

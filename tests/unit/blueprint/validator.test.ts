@@ -11,8 +11,8 @@ import type { Blueprint } from "../../../src/blueprint/schema.js";
 
 function minimalBlueprint(overrides: Partial<Blueprint> = {}) {
   return {
-    taskId: "00000000-0000-0000-0000-000000000001",
-    projectId: "00000000-0000-0000-0000-000000000002",
+    taskId: "00000000-0000-4000-8000-000000000001",
+    projectId: "00000000-0000-4000-8000-000000000002",
     blueprintVersion: "1.0.0",
     objective: "Implement feature X",
     measurableOutcome: "Feature X builds and passes tests",
