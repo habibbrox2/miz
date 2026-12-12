@@ -29,6 +29,5 @@ See [ADR-001](../architecture/adr-001-persistent-task-orchestration.md). The sel
 ## Scope guard
 
 - No global OpenCode configuration changes.
-- No MyDesktopMcpServer changes.
 - No main merge, push, tag, PR, or release.
 - No modifications to the original repository.

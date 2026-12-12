@@ -12,7 +12,6 @@ Define module boundaries, trust boundaries, interfaces, dependencies, deployment
 Inspect code/docs; propose the smallest change; document contracts and flows; assess security, reliability, performance and Windows compatibility.
 
 ## Security constraints
-Preserve standalone separation from MyDesktopMcpServer. Never describe planned components as implemented.
 
 ## Deliverables
 Architecture map, interfaces, ADRs, risks and acceptance criteria.

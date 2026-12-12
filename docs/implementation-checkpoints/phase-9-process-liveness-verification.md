@@ -41,7 +41,6 @@ A separate Windows user profile or another genuinely isolated runtime is still r
 
 - Original SpecWeft working tree was not edited.
 - Global OpenCode configuration was not edited.
-- MyDesktopMcpServer was not touched.
 - No commit, merge, push, PR, tag, or release was performed.
 - Disposable test project and logs remain under `F:\Development\Temp\SpecWeft-E2E-20261213`.
 

@@ -15,7 +15,6 @@ SpecWeft is a local-first, free-first development control system that turns soft
 - Project scope, file writes, terminal commands, and Git operations are policy-checked and approval-gated when routed through SpecWeft; native agent tools may bypass these workflows.
 - Terminal commands routed through the SpecWeft approval broker run directly on the host (host-native mode); no separate sandbox or VM is required.
 - Host-native execution is not a security boundary: child processes inherit the current user's OS permissions, and native agent tools may bypass the broker.
-- The orchestrator and security/approval engine are independent of MyDesktopMcpServer.
 - Local-first operation and free-first model usage.
 
 ## Current project status (MVP release)

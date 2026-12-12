@@ -22,7 +22,6 @@
 - Original working tree was inspected read-only after testing.
 - Original status: 26 modified tracked files and 9 untracked Git status entries. The 9 entries include directories; exact underlying untracked file count is recorded in the accompanying backup manifest.
 - Feature worktree remains on `feat/persistent-task-orchestration`.
-- No staging, commit, merge, push, PR, tag, release, global OpenCode configuration change, credential change, or MyDesktopMcpServer change was performed.
 
 ## Safety limits / remaining E2E gates
 

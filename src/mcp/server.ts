@@ -4,7 +4,6 @@
  *
  * Each stdio client gets its own process, but all processes share a durable
  * SQL metadata database and a separately locked task-orchestration state file.
- * This server is part of SpecWeft, NOT MyDesktopMcpServer.
  */
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";

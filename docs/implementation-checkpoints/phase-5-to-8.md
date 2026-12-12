@@ -27,7 +27,6 @@
 - MCP tools cover FIFO list/claim, heartbeat, release, checkpoint, prepare model switch, resume acknowledgement, lock status, recovery, requeue, and owner-authorized cancellation.
 - Queue state and project leases are shared across stdio MCP processes using the file-backed cross-process store; no shared in-memory sql.js instance is assumed.
 - The OpenCode local plugin intercepts task prompts, queues them durably, injects task/lease context, blocks unowned writes, and nudges paused FIFO work for automatic continuation.
-- `@opencode/plugin@2.5.1` is scoped to this feature worktree under `.opencode/package.json`; no global OpenCode config or MyDesktopMcpServer configuration was changed.
 
 ## Phase 8 — Tests and security
 
@@ -57,5 +56,3 @@
 3. Force-kill the owner process; verify recovery invalidates the old fencing token and resumes from checkpoint without replaying approvals or shell commands.
 4. Validate actual Codex and Claude native session continuation before enabling their `supportsSessionResume` flags.
 5. Review the final feature diff and preserve the original worktree status.
-
-No main merge, push, PR, tag, release, global config activation, or MyDesktopMcpServer change was performed.
