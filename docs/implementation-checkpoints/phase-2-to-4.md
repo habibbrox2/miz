@@ -38,7 +38,6 @@
 - The original repository remains on `feat/mvp-hardening`; its current 35 status entries exactly match the verified preflight backup snapshot (26 tracked modifications and 9 untracked entries). No original source files were edited by implementation commands.
 - The feature-worktree `node_modules` junction was temporarily detached during an isolated dependency verification step, then restored to the exact original target. The target directory under the original project was not modified. The OpenCode SDK dependency is scoped to the feature worktree's `.opencode/node_modules`. This was an operational deviation from the preflight guard and is disclosed here.
 - No global OpenCode configuration activation or restart was performed.
-- No MyDesktopMcpServer changes.
 - No main merge, push, tag, PR, or release.
 
 ## Remaining

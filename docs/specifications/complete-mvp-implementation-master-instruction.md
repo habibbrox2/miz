@@ -45,7 +45,6 @@ Optional Supporting Agents:
 
 SpecWeft must remain a standalone application.
 
-It must not depend on, reuse, merge with, or become part of MyDesktopMcpServer.
 
 ## 3. PRIMARY OBJECTIVE
 

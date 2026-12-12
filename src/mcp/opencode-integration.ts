@@ -2,7 +2,6 @@
  * SpecWeft OpenCode integration — MCP tool surface.
  *
  * Per docs/architecture/overview.md §55: "OpenCode MCP adapter only if it is the
- * cleanest documented integration; it must be part of SpecWeft, not MyDesktopMcpServer."
  *
  * Exposes SpecWeft operations as MCP tools so the user can manage workflows through
  * OpenCode Desktop. All protected operations (file writes, terminal commands, git

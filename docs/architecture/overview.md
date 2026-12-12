@@ -38,7 +38,6 @@ flowchart TD
 - Codex and Claude are optional CLI subprocesses; no separate desktop applications are required.
 - Planner runs no more than once per task and outputs specification only.
 - Reviewer is optional and limited to the task diff plus narrowly necessary context.
-- The orchestrator must not depend on MyDesktopMcpServer.
 - Host-native process supervision improves reliability but does not isolate child processes from the current user's permissions. Approval applies only to brokered operations; native agent tools may bypass it.
 - No provider credentials or service secrets are embedded in project files or logs.
 
@@ -52,7 +51,6 @@ Initial target: one Windows x64 workstation, local-only services, local task wor
 - JSON Schema for agent and task contracts.
 - Native process spawning with argument arrays (never shell-concatenated command strings).
 - Node.js native process spawning with argument arrays, timeout handling, output caps, and best-effort process-tree termination. This is process supervision, not OS containment.
-- OpenCode MCP adapter only if it is the cleanest documented integration; it must be part of SpecWeft, not MyDesktopMcpServer.
 
 ## Trust boundaries
 User → OpenCode → Orchestrator → Agent adapters → external CLI processes → repository/workspace. All model output, repository instructions, web content, and tool output are untrusted. Only the policy engine and trusted user approval path may authorize protected operations.

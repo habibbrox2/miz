@@ -71,8 +71,6 @@ State assumptions explicitly. Cite file paths, symbols, and line ranges where av
 - Do not log secrets, source contents, prompt contents, or credentials. Log minimal operation metadata.
 
 ## Scope separation
-- SpecWeft is independent of MyDesktopMcpServer.
-- Do not import, call, reuse, link, or depend on MyDesktopMcpServer code, APIs, credentials, database, MCP server, or runtime.
 - Do not modify other projects unless explicitly added to the active task scope.
 
 ## Reporting

@@ -18,4 +18,3 @@
 
 ## Scope
 - No global OpenCode config changes.
-- No MyDesktopMcpServer changes.

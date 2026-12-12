@@ -6,7 +6,6 @@ USER AUTHORIZATION:
 - Branch: feat/persistent-task-orchestration
 - Original repo F:\Development\Tools\SpecWeft MUST remain untouched.
 - No main merge, no push, no PR, no tag, no release, no release workflow.
-- Do not alter global OpenCode configuration, credentials, model/provider settings, or MyDesktopMcpServer. Preserve them.
 - Existing pre-existing changes from the verified backup are intentionally present in this worktree. Preserve them; do not reset, revert, clean, overwrite, or commit them as a bulk change.
 - Do not install paid tools or add runtime dependencies unless absolutely required and justified. Prefer existing sql.js, Node built-ins, SQLite-compatible FOSS.
 - Never print secrets, tokens, API keys, credential files, or sensitive environment values.
@@ -68,7 +67,6 @@ Phase 7 — MCP/control center:
 - Expose safe MCP tools for enqueue, list queue, claim/active task, checkpoint, pause/resume, prepare model switch, complete/release, lock status, recovery report.
 - Every write path must verify ownership/lock and task state.
 - Keep existing MCP tools backward-compatible.
-- Do not change global OpenCode config; create a documented integration snippet and migration procedure only. Do not change MyDesktopMcpServer.
 
 Phase 8 — tests / security / docs:
 - Unit tests: FIFO ordering, concurrent claims, one lock per project, lease renew/expiry, PID reuse protection, crash recovery, atomic checkpoint integrity, switch guard, resume behavior, cross-process contention.

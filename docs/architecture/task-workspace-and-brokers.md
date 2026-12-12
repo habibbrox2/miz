@@ -53,7 +53,6 @@ No separate execution identity or OS sandbox is created. Agent and command proce
 - Audit metadata only: IDs, operation class, target identifier, hashes, decision, timestamps, result, and reason. Never log secrets or full file contents.
 - Crash recovery must reconcile pending/consumed approvals without replay.
 - Workspace cleanup is a separate lifecycle operation with retention and recovery rules.
-- MyDesktopMcpServer remains an entirely separate project and is not a dependency or security boundary.
 
 ## Open decisions
 - Whether to add an optional, separately configured OS-isolated execution backend in a future release.

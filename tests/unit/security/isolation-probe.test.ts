@@ -53,7 +53,7 @@ describe("isolation probe", () => {
     mockExec("where", null); // not found
     mockExec("fsutil", ""); // not NTFS
     const result = probeIsolation();
-    expect(result.host.os).toBe("win32");
+    expect(result.host.os).toBe(process.platform);
     expect(result.checks.length).toBeGreaterThan(0);
     expect(result.summary.total).toBe(result.checks.length);
     expect(result.summary.available + result.summary.denied).toBe(result.summary.total);
