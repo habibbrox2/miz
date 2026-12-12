@@ -1,30 +1,33 @@
 {
-  "name": "specweft",
-  "version": "0.1.0",
-  "private": true,
-  "description": "SpecWeft — AI Development Blueprint & Orchestration System (local-first, free-first)",
-  "packageManager": "pnpm@9.12.0",
-  "scripts": {
-    "build": "tsc",
-    "dev": "tsx src/core/orchestrator.ts",
-    "test": "vitest run",
-    "test:watch": "vitest",
-    "test:coverage": "vitest run --coverage",
-    "lint": "tsc --noEmit"
-  },
-  "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.32.2",
-    "sql.js": "^1.10.0",
-    "uuid": "^11.0.0",
-    "zod": "^3.24.0"
-  },
-  "devDependencies": {
-    "@types/node": "^22.9.0",
-    "@types/sql.js": "^1.10.0",
-    "@types/uuid": "^10.0.0",
-    "@vitest/coverage-v8": "^2.1.8",
-    "tsx": "^4.19.0",
-    "typescript": "^5.6.3",
-    "vitest": "^2.1.8"
-  }
+    "name": "specweft",
+    "version": "0.1.0",
+    "private": true,
+    "description": "SpecWeft â€” AI Development Blueprint & Orchestration System (local-first, free-first)",
+    "packageManager": "pnpm@9.12.0",
+    "scripts": {
+        "build": "tsc",
+        "dev": "tsx src/core/orchestrator.ts",
+        "test": "vitest run",
+        "test:watch": "vitest",
+        "test:coverage": "vitest run --coverage",
+        "lint": "tsc --noEmit"
+    },
+    "dependencies": {
+        "@modelcontextprotocol/sdk": "^1.32.2",
+        "sql.js": "^1.10.0",
+        "uuid": "^11.0.0",
+        "zod": "^4.6.7"
+    },
+    "devDependencies": {
+        "@types/node": "^22.9.0",
+        "@types/sql.js": "^1.10.0",
+        "@types/uuid": "^10.0.0",
+        "@vitest/coverage-v8": "^2.1.8",
+        "tsx": "^4.19.0",
+        "typescript": "^5.6.3",
+        "vitest": "^2.1.8"
+    },
+    "bin": {
+        "specweft": "dist/src/core/orchestrator.js"
+    }
 }

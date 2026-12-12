@@ -27,6 +27,25 @@ import {
 
 export type { AgentResult };
 
+function extractCodexThreadId(output: string): string | undefined {
+  for (const line of output.split(/\r?\n/)) {
+    try {
+      const event = JSON.parse(line) as {
+        type?: unknown;
+        thread_id?: unknown;
+        threadId?: unknown;
+      };
+      if (event.type === "thread.started" && typeof event.thread_id === "string") {
+        return event.thread_id;
+      }
+      if (typeof event.threadId === "string") return event.threadId;
+    } catch {
+      // Ignore non-JSON diagnostics.
+    }
+  }
+  return undefined;
+}
+
 export interface CodexAdapterOptions {
   /** Path to the codex executable. Defaults to resolving "codex" on PATH. */
   executablePath?: string;
@@ -36,10 +55,12 @@ export class CodexAdapter implements AgentAdapter {
   readonly kind: AgentKind = "codex";
   readonly executablePath: string;
   readonly capabilities: AgentCapabilities = {
-    supportsJsonOutput: false,
+    supportsJsonOutput: true,
     supportsNonInteractive: true,
     supportsTimeout: true,
     supportsCancellation: true,
+    // Native resume arguments are implemented, but real CLI E2E has not yet
+    // been validated. Keep capability false until that test is completed.
     supportsSessionResume: false,
   };
 
@@ -78,13 +99,12 @@ export class CodexAdapter implements AgentAdapter {
   async start(input: AgentStartInput): Promise<AgentResult> {
     const startTime = Date.now();
 
-    // Codex CLI takes the task brief as a positional argument.
-    // No shell concatenation — argument array only.
-    const args: string[] = [];
-    if (input.taskBrief) {
-      args.push(input.taskBrief);
-    }
-    args.push("--cwd", input.workingDirectory);
+    // Codex's supported non-interactive interface is "codex exec".
+    // Resume uses the explicit thread ID; all arguments remain shell-free.
+    const resumeId = input.resumeFromSessionId ?? input.session.nativeSessionId;
+    const args: string[] = resumeId
+      ? ["exec", "resume", resumeId, input.taskBrief, "--json"]
+      : ["exec", "--json", "--cd", input.workingDirectory, input.taskBrief];
 
     const proc = spawn(this.executablePath, args, {
       cwd: input.workingDirectory,
@@ -132,21 +152,16 @@ export class CodexAdapter implements AgentAdapter {
 
     this.running.set(input.session.id, { proc });
 
-    // Read stdin once to signal brief delivery (non-blocking; ignore errors).
-    try {
-      if (input.taskBrief && proc.stdin) {
-        proc.stdin.write(input.taskBrief);
-        proc.stdin.end();
-      }
-    } catch {
-      // stdin may not be supported; brief was passed as argument instead.
-    }
+    // The task brief is supplied as a positional argument to "codex exec".
+    proc.stdin?.end();
 
     return new Promise<AgentResult>((resolve) => {
       const check = () => {
         if (settled) {
           resolve({
             sessionId: input.session.id,
+            nativeSessionId: extractCodexThreadId(stdout) ??
+              input.resumeFromSessionId ?? input.session.nativeSessionId,
             exitCode,
             stdout,
             stderr,
@@ -197,6 +212,20 @@ export class CodexAdapter implements AgentAdapter {
         reason: `Could not resolve Codex version at ${this.executablePath}`,
       };
     }
-    return { compatible: true, reason: `Codex CLI ${version}` };
+    try {
+      const execHelp = execFileSync(this.executablePath, ["exec", "--help"], {
+        stdio: ["ignore", "pipe", "pipe"], timeout: 5000, encoding: "utf-8",
+      }) as unknown as string;
+      const resumeHelp = execFileSync(this.executablePath, ["exec", "resume", "--help"], {
+        stdio: ["ignore", "pipe", "pipe"], timeout: 5000, encoding: "utf-8",
+      }) as unknown as string;
+      if (!execHelp.includes("--json") || !execHelp.includes("--cd") ||
+          !resumeHelp.includes("--json") || !resumeHelp.includes("SESSION_ID")) {
+        return { compatible: false, reason: "Codex exec/resume is missing required JSON, cwd, or session flags" };
+      }
+      return { compatible: true, reason: `Codex CLI ${version}; exec/resume flags verified` };
+    } catch {
+      return { compatible: false, reason: "Could not verify Codex exec/resume flags" };
+    }
   }
 }

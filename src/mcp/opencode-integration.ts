@@ -14,12 +14,16 @@ import { TaskManager } from "../core/task-manager.js";
 import { GitService } from "../core/git-service.js";
 import { ApprovalManager } from "../security/approval-manager.js";
 import { probeIsolation } from "../security/isolation-probe.js";
+import { TaskOrchestrationStore, type CheckpointInput, type QueueStatus } from "../core/task-orchestration-store.js";
+import { ALL_STATES } from "../core/state-machine.js";
+import type { TaskImport } from "../core/persistence.js";
 
 /** Wires the task + approval + git surface for MCP tool handlers. */
 export interface IntegrationDeps {
   taskManager: TaskManager;
   gitService: GitService;
   approvalManager: ApprovalManager;
+  orchestrationStore?: TaskOrchestrationStore;
 }
 
 /** Result shape for MCP tool calls. */
@@ -33,11 +37,13 @@ export class OpencodeIntegration {
   private taskManager: TaskManager;
   private gitService: GitService;
   private approvalManager: ApprovalManager;
+  private orchestrationStore?: TaskOrchestrationStore;
 
   constructor(deps: IntegrationDeps) {
     this.taskManager = deps.taskManager;
     this.gitService = deps.gitService;
     this.approvalManager = deps.approvalManager;
+    this.orchestrationStore = deps.orchestrationStore;
   }
 
   /** All MCP tools exposed to OpenCode Desktop, with input schemas. */
@@ -79,8 +85,170 @@ export class OpencodeIntegration {
         },
       },
       {
+        name: "specweft.transition_task",
+        description: "Advance a task through its validated lifecycle. Implementation start/completion/failure require the active project lock.",
+        inputSchema: {
+          type: "object" as const,
+          properties: {
+            taskId: { type: "string" },
+            nextStatus: { type: "string", enum: [...ALL_STATES] },
+            ownerSessionId: { type: "string" },
+            lockToken: { type: "string" },
+          },
+          required: ["taskId", "nextStatus"],
+        },
+      },
+      {
+        name: "specweft.queue.list",
+        description: "List persistent FIFO queue entries for a project.",
+        inputSchema: {
+          type: "object" as const,
+          properties: {
+            projectId: { type: "string" },
+            status: { type: "string", enum: ["queued", "active", "paused", "completed", "cancelled"] },
+          },
+        },
+      },
+      {
+        name: "specweft.queue.claim_next",
+        description: "Atomically claim the next FIFO task and acquire the project's execution lease.",
+        inputSchema: {
+          type: "object" as const,
+          properties: {
+            projectId: { type: "string" },
+            ownerSessionId: { type: "string" },
+            leaseMs: { type: "number" },
+            waitMs: { type: "number", description: "Optional wait for a preceding task's lease to release (max 120000 ms)." },
+          },
+          required: ["projectId", "ownerSessionId"],
+        },
+      },
+      {
+        name: "specweft.queue.heartbeat",
+        description: "Renew an owned project execution lease.",
+        inputSchema: {
+          type: "object" as const,
+          properties: {
+            projectId: { type: "string" },
+            taskId: { type: "string" },
+            ownerSessionId: { type: "string" },
+            lockToken: { type: "string" },
+            leaseMs: { type: "number" },
+          },
+          required: ["projectId", "taskId", "ownerSessionId", "lockToken"],
+        },
+      },
+      {
+        name: "specweft.queue.release",
+        description: "Release an owned execution lease after completing, pausing, or re-queuing the task.",
+        inputSchema: {
+          type: "object" as const,
+          properties: {
+            projectId: { type: "string" },
+            taskId: { type: "string" },
+            ownerSessionId: { type: "string" },
+            lockToken: { type: "string" },
+            outcome: { type: "string", enum: ["completed", "paused", "queued"] },
+          },
+          required: ["projectId", "taskId", "ownerSessionId", "lockToken", "outcome"],
+        },
+      },
+      {
+        name: "specweft.queue.checkpoint",
+        description: "Persist an integrity-protected checkpoint for the currently owned task.",
+        inputSchema: {
+          type: "object" as const,
+          properties: {
+            taskId: { type: "string" },
+            projectId: { type: "string" },
+            ownerSessionId: { type: "string" },
+            lockToken: { type: "string" },
+            userRequest: { type: "string" },
+            specificationHash: { type: "string" },
+            completedSteps: { type: "array", items: { type: "string" } },
+            remainingSteps: { type: "array", items: { type: "string" } },
+            nextAction: { type: "string" },
+            changedFiles: { type: "array", items: { type: "string" } },
+            git: { type: "object", properties: { branch: { type: "string" }, head: { type: "string" } } },
+            tests: { type: "array", items: { type: "object", properties: {
+              command: { type: "string" }, result: { type: "string", enum: ["passed", "failed", "skipped", "running"] }, summary: { type: "string" }
+            }, required: ["command", "result"] } },
+            knownBlockers: { type: "array", items: { type: "string" } },
+            agent: { type: "object", properties: {
+              kind: { type: "string", enum: ["opencode", "codex", "claude"] }, sessionId: { type: "string" },
+              model: { type: "string" }, provider: { type: "string" }
+            } },
+          },
+          required: ["taskId", "projectId", "ownerSessionId", "lockToken", "userRequest", "completedSteps", "remainingSteps", "nextAction", "changedFiles", "git", "tests", "knownBlockers", "agent"],
+        },
+      },
+      {
+        name: "specweft.queue.prepare_model_switch",
+        description: "Checkpoint the active task before a model switch; the project lease remains held.",
+        inputSchema: {
+          type: "object" as const,
+          properties: {
+            taskId: { type: "string" }, projectId: { type: "string" }, ownerSessionId: { type: "string" }, lockToken: { type: "string" },
+            userRequest: { type: "string" }, specificationHash: { type: "string" },
+            completedSteps: { type: "array", items: { type: "string" } }, remainingSteps: { type: "array", items: { type: "string" } },
+            nextAction: { type: "string" }, changedFiles: { type: "array", items: { type: "string" } },
+            git: { type: "object", properties: { branch: { type: "string" }, head: { type: "string" } } },
+            tests: { type: "array", items: { type: "object", properties: {
+              command: { type: "string" }, result: { type: "string", enum: ["passed", "failed", "skipped", "running"] }, summary: { type: "string" }
+            }, required: ["command", "result"] } },
+            knownBlockers: { type: "array", items: { type: "string" } },
+            agent: { type: "object", properties: {
+              kind: { type: "string", enum: ["opencode", "codex", "claude"] }, sessionId: { type: "string" },
+              model: { type: "string" }, provider: { type: "string" }
+            } },
+          },
+          required: ["taskId", "projectId", "ownerSessionId", "lockToken", "userRequest", "completedSteps", "remainingSteps", "nextAction", "changedFiles", "git", "tests", "knownBlockers", "agent"],
+        },
+      },
+      {
+        name: "specweft.queue.resume_ack",
+        description: "Acknowledge the exact checkpoint before the replacement model resumes editing.",
+        inputSchema: {
+          type: "object" as const,
+          properties: {
+            projectId: { type: "string" }, taskId: { type: "string" }, ownerSessionId: { type: "string" },
+            lockToken: { type: "string" }, expectedCheckpointHash: { type: "string" },
+          },
+          required: ["projectId", "taskId", "ownerSessionId", "lockToken", "expectedCheckpointHash"],
+        },
+      },
+      {
+        name: "specweft.queue.lock_status",
+        description: "Inspect the current execution lease for a project.",
+        inputSchema: { type: "object" as const, properties: { projectId: { type: "string" } }, required: ["projectId"] },
+      },
+      {
+        name: "specweft.queue.recover",
+        description: "Recover expired execution leases by invalidating the old fencing token; checkpointed tasks return to FIFO for verified resume.",
+        inputSchema: { type: "object" as const, properties: {} },
+      },
+      {
+        name: "specweft.queue.requeue",
+        description: "Move a paused task back to the FIFO queue.",
+        inputSchema: { type: "object" as const, properties: { taskId: { type: "string" } }, required: ["taskId"] },
+      },
+      {
+        name: "specweft.queue.cancel_active",
+        description: "Explicitly cancel the active task only when the caller supplies the current owner session and fencing token.",
+        inputSchema: {
+          type: "object" as const,
+          properties: {
+            projectId: { type: "string" },
+            taskId: { type: "string" },
+            ownerSessionId: { type: "string" },
+            lockToken: { type: "string" },
+          },
+          required: ["projectId", "taskId", "ownerSessionId", "lockToken"],
+        },
+      },
+      {
         name: "specweft.cancel_task",
-        description: "Cancel a running or pending SpecWeft task.",
+        description: "Cancel a queued or paused SpecWeft task. Active tasks cannot be cancelled through this tool and require an explicit owner/user cancellation workflow.",
         inputSchema: {
           type: "object" as const,
           properties: { taskId: { type: "string" }, reason: { type: "string" } },
@@ -234,7 +402,16 @@ export class OpencodeIntegration {
             classification: (classification as any) ?? "small",
             priority: (priority as any) ?? "normal",
           });
-          return { ok: true, data: { taskId: task.id, status: task.status } };
+          const queueEntry = await this.orchestrationStore?.getQueueEntry(task.id);
+          return {
+            ok: true,
+            data: {
+              taskId: task.id,
+              status: task.status,
+              queueStatus: queueEntry?.status,
+              queueSequence: queueEntry?.sequence,
+            },
+          };
         }
         case "specweft.get_task": {
           const { taskId } = args as { taskId: string };
@@ -249,6 +426,119 @@ export class OpencodeIntegration {
           };
           const tasks = this.taskManager.listTasks({ status, projectId });
           return { ok: true, data: tasks };
+        }
+        case "specweft.transition_task": {
+          const { taskId, nextStatus, ownerSessionId, lockToken } = args as {
+            taskId: string;
+            nextStatus: TaskImport["status"];
+            ownerSessionId?: string;
+            lockToken?: string;
+          };
+          const execution = ownerSessionId && lockToken ? { ownerSessionId, lockToken } : undefined;
+          const result = await this.taskManager.transitionTask(taskId, nextStatus, execution);
+          return result.ok ? { ok: true, data: result.task } : { ok: false, error: result.reason };
+        }
+        case "specweft.queue.list": {
+          if (!this.orchestrationStore) return { ok: false, error: "Persistent orchestration store is not configured" };
+          const { projectId, status } = args as { projectId?: string; status?: QueueStatus };
+          return { ok: true, data: await this.orchestrationStore.listQueue({ projectId, status }) };
+        }
+        case "specweft.queue.claim_next": {
+          if (!this.orchestrationStore) return { ok: false, error: "Persistent orchestration store is not configured" };
+          const { projectId, ownerSessionId, leaseMs, waitMs } = args as {
+            projectId: string; ownerSessionId: string; leaseMs?: number; waitMs?: number;
+          };
+          const waitUntil = Date.now() + Math.max(0, Math.min(waitMs ?? 0, 120_000));
+          let claimed = await this.orchestrationStore.claimNext({
+            projectId, ownerSessionId, ownerPid: process.pid, leaseMs,
+          });
+          while (!claimed && Date.now() < waitUntil) {
+            const pending = await this.orchestrationStore.listQueue({ projectId, status: "queued" });
+            if (pending.length === 0) break;
+            await new Promise((resolve) => setTimeout(resolve, 500));
+            claimed = await this.orchestrationStore.claimNext({
+              projectId, ownerSessionId, ownerPid: process.pid, leaseMs,
+            });
+          }
+          return {
+            ok: true,
+            data: claimed ?? {
+              claimed: false,
+              reason: waitMs ? "No queued task became claimable before the wait deadline" : "No queued task is available or the project is already locked",
+            },
+          };
+        }
+        case "specweft.queue.heartbeat": {
+          if (!this.orchestrationStore) return { ok: false, error: "Persistent orchestration store is not configured" };
+          const input = args as { projectId: string; taskId: string; ownerSessionId: string; lockToken: string; leaseMs?: number };
+          return { ok: true, data: await this.orchestrationStore.heartbeat(input) };
+        }
+        case "specweft.queue.release": {
+          if (!this.orchestrationStore) return { ok: false, error: "Persistent orchestration store is not configured" };
+          const input = args as { projectId: string; taskId: string; ownerSessionId: string; lockToken: string; outcome: "completed" | "paused" | "queued" };
+          if (input.outcome === "completed" && this.taskManager.getTask(input.taskId)) {
+            const result = await this.taskManager.transitionTask(input.taskId, "COMPLETED", {
+              ownerSessionId: input.ownerSessionId,
+              lockToken: input.lockToken,
+            });
+            return result.ok ? { ok: true, data: result.task } : { ok: false, error: result.reason };
+          }
+          return { ok: true, data: await this.orchestrationStore.release(input) };
+        }
+        case "specweft.queue.checkpoint": {
+          if (!this.orchestrationStore) return { ok: false, error: "Persistent orchestration store is not configured" };
+          const input = args as CheckpointInput & { ownerSessionId: string; lockToken: string };
+          return { ok: true, data: await this.orchestrationStore.saveCheckpoint(input) };
+        }
+        case "specweft.queue.prepare_model_switch": {
+          if (!this.orchestrationStore) return { ok: false, error: "Persistent orchestration store is not configured" };
+          const input = args as CheckpointInput & { ownerSessionId: string; lockToken: string };
+          const checkpoint = await this.orchestrationStore.prepareModelSwitch(input);
+          return {
+            ok: true,
+            data: {
+              checkpoint,
+              resumeInstruction: `Resume the same task ${checkpoint.taskId}. Do not start another task. First read this checkpoint, verify the current Git state and changed files, acknowledge checkpoint hash ${checkpoint.integritySha256} with specweft.queue.resume_ack, then continue from: ${checkpoint.nextAction}`,
+            },
+          };
+        }
+        case "specweft.queue.resume_ack": {
+          if (!this.orchestrationStore) return { ok: false, error: "Persistent orchestration store is not configured" };
+          const input = args as { projectId: string; taskId: string; ownerSessionId: string; lockToken: string; expectedCheckpointHash: string };
+          return { ok: true, data: await this.orchestrationStore.acknowledgeResume(input) };
+        }
+        case "specweft.queue.lock_status": {
+          if (!this.orchestrationStore) return { ok: false, error: "Persistent orchestration store is not configured" };
+          const { projectId } = args as { projectId: string };
+          return { ok: true, data: await this.orchestrationStore.getLockStatus(projectId) ?? { locked: false } };
+        }
+        case "specweft.queue.recover": {
+          if (!this.orchestrationStore) return { ok: false, error: "Persistent orchestration store is not configured" };
+          return { ok: true, data: await this.orchestrationStore.recoverExpiredLeases() };
+        }
+        case "specweft.queue.requeue": {
+          if (!this.orchestrationStore) return { ok: false, error: "Persistent orchestration store is not configured" };
+          const { taskId } = args as { taskId: string };
+          return { ok: true, data: await this.orchestrationStore.requeuePaused(taskId) };
+        }
+        case "specweft.queue.cancel_active": {
+          if (!this.orchestrationStore) return { ok: false, error: "Persistent orchestration store is not configured" };
+          const input = args as {
+            projectId: string;
+            taskId: string;
+            ownerSessionId: string;
+            lockToken: string;
+          };
+          if (this.taskManager.getTask(input.taskId)) {
+            const cancelled = await this.taskManager.cancelActiveTask(input.taskId, {
+              ownerSessionId: input.ownerSessionId,
+              lockToken: input.lockToken,
+            });
+            return cancelled
+              ? { ok: true, data: { taskId: input.taskId, status: "CANCELLED" } }
+              : { ok: false, error: "Active task cancellation was rejected" };
+          }
+          return { ok: true, data: await this.orchestrationStore.cancelActiveTask(input) };
         }
         case "specweft.cancel_task": {
           const { taskId, reason } = args as { taskId: string; reason?: string };

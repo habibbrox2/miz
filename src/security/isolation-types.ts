@@ -1,8 +1,8 @@
 /**
  * SpecWeft isolation types.
  *
- * Shared types for the Windows isolation capability probe and the eventual
- * execution-boundary prototype (Phase 6).
+ * Legacy capability labels retained for optional future OS-isolated backends.
+ * The active SpecWeft execution mode is host-native and does not use these boundaries.
  */
 
 export type IsolationCapability =

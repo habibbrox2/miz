@@ -104,21 +104,21 @@ corepack pnpm@9.12.0 install
 
 ## Isolation
 
-### `probeIsolation` recommends `job-object-only` or `unsupported`
+### Host-native execution and isolation probe
 
-**Symptom:** The isolation probe reports weak or no OS-level enforcement.
+**Symptom:** The read-only isolation probe reports available Windows isolation features, but SpecWeft still runs commands directly on the host.
 
-**Cause:** The host lacks administrator rights, `icacls`, or NTFS, so a restricted-token + ACL prototype isn't possible.
+**Cause:** The probe is diagnostic only. The active terminal broker uses Node.js host-native process execution and does not start a Windows Sandbox, VM, restricted token, or Job Object runner.
 
-**Fix:** Per the security model, do **not** run untrusted agents with write or terminal access on this host. Use a disposable VM or postpone implementation. Do not enable Windows Sandbox or Hyper-V unless separately authorized.
+**Fix:** This is intentional. Host-native commands inherit the current user's permissions. Use trusted repositories, agents, skills, and MCP servers. If strong containment is needed, use a separate OS account or an OS-enforced sandbox outside the current mode.
 
-### Agent can write to the project
+### Agent can write outside its task workspace
 
 **Symptom:** An agent process modifies files outside its task workspace.
 
-**Cause:** No OS-level execution boundary is enforced; SpecWeft's approvals are not a sandbox.
+**Cause:** Task workspaces and approval brokers are application-level controls, not OS access boundaries. Native agent tools may bypass brokered approval.
 
-**Fix:** This is a known MVP limitation. File writes go through the approval brokers, but agents run with the user's full power until OS isolation is implemented. See `docs/known-limitations.md`.
+**Fix:** Treat host-native mode as trusted local development only. Keep backups, inspect Git diffs, remove untrusted tools, and avoid loading secrets into the agent context. See `docs/architecture/host-native-execution.md`.
 
 ## Tests
 

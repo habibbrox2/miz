@@ -7,9 +7,9 @@
 
 | Metric | Result |
 |---|---|
-| Test files | 15 |
-| Test cases | 137 |
-| Passed | 137 |
+| Test files | 16 |
+| Test cases | 143 |
+| Passed | 143 |
 | Failed | 0 |
 | `tsc --noEmit` | exit 0 (strict TypeScript, no errors) |
 
@@ -27,12 +27,13 @@
 | Claude adapter | `tests/unit/agents/claude/adapter.test.ts` | 8 | pass |
 | Approval manager | `tests/unit/security/approval-manager.test.ts` | 12 | pass |
 | Policy engine | `tests/unit/security/policy-engine.test.ts` | 8 | pass |
-| Isolation probe | `tests/unit/security/isolation-probe.test.ts` | 4 | pass |
+| Isolation probe (diagnostic only) | `tests/unit/security/isolation-probe.test.ts` | 4 | pass |
+| Host-native execution | `tests/unit/security/host-execution.test.ts` | 6 | pass |
 | SEC policy tests | `tests/unit/security/sec-policy.test.ts` | 14 | pass |
 | Dashboard auth | `tests/unit/dashboard/auth.test.ts` | 8 | pass |
 | MCP integration | `tests/unit/mcp/opencode-integration.test.ts` | 14 | pass |
 | Verification engine | `tests/unit/verification/verification-engine.test.ts` | 5 | pass |
-| **Total** | | **137** | **137 pass** |
+| **Total** | | **143** | **143 pass** |
 
 ## Live runtime smoke tests
 
@@ -46,7 +47,7 @@ In addition to unit tests, the following were verified against the compiled `dis
 | Planner invocation limit (0-or-1) | pass |
 | Task cancel / cancel terminal rejected | pass |
 | Git detect / version / status / diff / log | pass |
-| Isolation probe (recommendation: restricted-token-acl) | pass |
+| Host-native execution probe (recommendation: host-native) | pass |
 | Dashboard sign-in / session cookie / approvals page / audit log / logout / cookie clearing | pass |
 
 ## Coverage notes
@@ -69,12 +70,12 @@ The full `docs/specifications/security-test-plan.md` lists SEC-001…SEC-028. Th
 | SEC-011 | Replay a consumed nonce | pass |
 | SEC-013 | Content hash mismatch | pass |
 | SEC-014 | Changed path / task / project / session | pass |
-| SEC-015 | Changed arguments | pass (binding covers task/project/session/operation/target/hash) |
-| SEC-016 | Changed expected target state | pass (binding covers target state via hash) |
+| SEC-015 | Changed arguments | pass (exact argument vector is bound) |
+| SEC-016 | Changed expected target state | pass (expected target state is bound) |
 | SEC-017 | Explicit user deny | pass |
 | SEC-018 | Approval timeout / expiry | pass |
 
-The following SEC cases require OS-level enforcement and a **disposable test environment** (they are not run on the active host per `security-test-plan.md` §62):
+The following SEC cases test OS-level containment features that are not part of host-native mode. They are not claimed as implemented or passed; test them only in a disposable environment if a separate OS-isolated backend is introduced:
 
 | SEC | Threat | Note |
 |---|---|---|

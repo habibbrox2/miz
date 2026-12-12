@@ -7,6 +7,7 @@
  * task cancellation. Default policy: DENY.
  */
 
+import path from "node:path";
 import {
   DEFAULT_POLICY_DECISION,
 } from "./policy-types.js";
@@ -17,31 +18,76 @@ import type {
   OperationType,
 } from "./policy-types.js";
 
+/** Normalize slashes and trim redundant trailing slashes (preserving drive root like "F:/"). */
+function normalizeSlashes(input: string): string {
+  const replaced = input.replace(/\\/g, "/").replace(/\/+/g, "/");
+  if (/^[a-zA-Z]:\/$/.test(replaced) || replaced === "/") {
+    return replaced;
+  }
+  return replaced.replace(/\/+$/, "");
+}
+
+function normalizeForCompare(input: string): string {
+  const s = normalizeSlashes(input);
+  return process.platform === "win32" ? s.toLowerCase() : s;
+}
+
+/** Boundary-safe prefix match: "F:/proj" matches "F:/proj" or "F:/proj/a", never "F:/proj2". */
+export function isPathUnderPrefix(target: string, prefix: string): boolean {
+  const normTarget = normalizeForCompare(target);
+  const normPrefix = normalizeForCompare(prefix);
+  if (normTarget === normPrefix) return true;
+  const boundary = normPrefix.endsWith("/") ? normPrefix : `${normPrefix}/`;
+  return normTarget.startsWith(boundary);
+}
+
+/** Detect Windows Alternate Data Streams (e.g. "C:/foo/bar.txt:ads") or invalid colon usage. */
+export function hasAlternateDataStream(targetPath: string): boolean {
+  if (targetPath.includes("\0")) return true;
+  const normalized = targetPath.replace(/\\/g, "/");
+  const rest = /^[a-zA-Z]:/.test(normalized) ? normalized.slice(2) : normalized;
+  return rest.includes(":");
+}
+
 /**
  * Resolve a path to its canonical absolute form and check traversal/device links.
  * This is a read-only validation helper; the OS boundary enforces at the process level.
  */
-export function canonicalizePath(path: string): string {
-  // Normalize separators and reject obvious traversal/device patterns.
-  const normalized = path.replace(/\\/g, "/");
-  if (/^\w:[\/\\]/i.test(normalized)) {
-    // Windows absolute path (drive letter) - allowed but must be under allowlist
+export function canonicalizePath(targetPath: string): string {
+  if (!targetPath || targetPath.includes("\0")) {
+    throw new Error(`Invalid empty or null-byte path`);
+  }
+  if (isDevicePath(targetPath)) {
+    return targetPath;
+  }
+  if (hasAlternateDataStream(targetPath)) {
+    throw new Error(`Alternate data stream or invalid colon in path: ${targetPath}`);
+  }
+  const normalized = normalizeSlashes(targetPath);
+  if (/^[a-zA-Z]:\//.test(normalized)) {
+    return path.win32.normalize(normalized).replace(/\\/g, "/");
+  }
+  if (normalized.startsWith("//")) {
     return normalized;
   }
-  if (normalized.startsWith("/") || normalized.startsWith("\\\\")) {
-    return normalized;
+  if (normalized.startsWith("/")) {
+    return path.posix.normalize(normalized);
   }
-  // Relative paths are resolved against cwd by callers; here we reject as ambiguous.
-  throw new Error(`Ambiguous or relative path: ${path}`);
+  throw new Error(`Ambiguous or relative path: ${targetPath}`);
 }
 
-export function hasTraversalSegments(path: string): boolean {
-  const parts = path.replace(/\\/g, "/").split("/");
+export function hasTraversalSegments(targetPath: string): boolean {
+  const parts = targetPath.replace(/\\/g, "/").split("/");
   return parts.includes("..") || parts.includes(".");
 }
 
-export function isDevicePath(path: string): boolean {
-  return /^\\\\\?\\|^\\\\\.\\|^COM[0-9]|^LPT[0-9]|^CON$|^NUL$|^PRN$/i.test(path);
+export function isDevicePath(targetPath: string): boolean {
+  const trimmed = targetPath.trim();
+  const base = trimmed.replace(/\\/g, "/").split("/").pop() ?? "";
+  return (
+    /^\\\\\?\\|^\\\\\.\\|^\/\/\?\/|^\/\/\.\//i.test(trimmed) ||
+    /^(COM[0-9]+|LPT[0-9]+|CON|NUL|PRN|AUX)(\..*)?$/i.test(base)
+  );
 }
 
 export class PolicyEngine {
@@ -67,16 +113,20 @@ export class PolicyEngine {
     let ruleId: string | undefined;
 
     // 2. Check excluded paths first (exclusions override allowlists)
+    let canonical: string;
     try {
-      const canonical = canonicalizePath(target);
-      if (isDevicePath(canonical)) {
+      if (isDevicePath(target)) {
         return { decision: "DENY", ruleId: "EXCLUDED_DEVICE_PATH", reason: "Device path rejected" };
       }
-      if (hasTraversalSegments(canonical)) {
+      if (hasAlternateDataStream(target)) {
+        return { decision: "DENY", ruleId: "EXCLUDED_ADS", reason: "Alternate data stream rejected" };
+      }
+      if (hasTraversalSegments(target)) {
         return { decision: "DENY", ruleId: "EXCLUDED_TRAVERSAL", reason: "Path traversal rejected" };
       }
+      canonical = canonicalizePath(target);
       for (const excluded of this.config.excludedPaths) {
-        if (canonical.startsWith(excluded.path)) {
+        if (isPathUnderPrefix(canonical, excluded.path)) {
           return {
             decision: "DENY",
             ruleId: "EXCLUDED_PATH",
@@ -88,10 +138,10 @@ export class PolicyEngine {
       return { decision: "DENY", ruleId: "INVALID_PATH", reason: "Cannot canonicalize target path" };
     }
 
-    // 3. Check project allowlist
+    // 3. Check project allowlist (boundary-safe; terminal.execute targets executable, checked via validateCommand)
     const inAllowlist = this.config.projectAllowlist.some((entry) => {
       try {
-        return target.startsWith(entry.pathPrefix);
+        return isPathUnderPrefix(canonical, entry.pathPrefix);
       } catch {
         return false;
       }
@@ -117,8 +167,6 @@ export class PolicyEngine {
       if (!agentPerm.allowedOperations.includes(operation)) {
         return { decision: "DENY", ruleId: "AGENT_OPERATION_DENIED", reason: "Agent not authorized for operation" };
       }
-      // If agent requires approval for this operation, the approval layer enforces it.
-      // The policy engine does not DENY here; the operation rule's decision stands.
       if (agentPerm.requiresApprovalFor.includes(operation) && !opRule) {
         decision = "DENY";
         reason = `Operation ${operation} requires explicit approval and no operation rule permits it`;
@@ -134,8 +182,19 @@ export class PolicyEngine {
     executable: string,
     args: ReadonlyArray<string>,
     workingDirectory: string,
+    envKeys?: ReadonlyArray<string>,
   ): PolicyEvaluation {
-    const cmdPolicy = this.config.commandPolicies.find((c) => c.executable === executable);
+    if (!executable || executable.includes("\0") || hasTraversalSegments(executable)) {
+      return { decision: "DENY", ruleId: "INVALID_EXECUTABLE", reason: "Invalid executable path" };
+    }
+    if (!workingDirectory || hasTraversalSegments(workingDirectory) || hasAlternateDataStream(workingDirectory)) {
+      return { decision: "DENY", ruleId: "INVALID_CWD", reason: "Invalid working directory" };
+    }
+
+    const normExec = normalizeForCompare(executable);
+    const cmdPolicy = this.config.commandPolicies.find(
+      (c) => normalizeForCompare(c.executable) === normExec,
+    );
     if (!cmdPolicy) {
       return { decision: "DENY", ruleId: "NO_COMMAND_POLICY", reason: "No command policy for executable" };
     }
@@ -152,12 +211,28 @@ export class PolicyEngine {
       }
     }
 
-    if (cmdPolicy.allowedWorkingDirectory && workingDirectory !== cmdPolicy.allowedWorkingDirectory) {
+    if (
+      cmdPolicy.allowedWorkingDirectory &&
+      !isPathUnderPrefix(workingDirectory, cmdPolicy.allowedWorkingDirectory)
+    ) {
       return {
         decision: "DENY",
         ruleId: "WORKING_DIRECTORY_MISMATCH",
         reason: `Working directory not allowed: ${workingDirectory}`,
       };
+    }
+
+    if (envKeys && cmdPolicy.allowedEnvironment) {
+      const allowedSet = new Set(cmdPolicy.allowedEnvironment.map((k) => k.toUpperCase()));
+      for (const key of envKeys) {
+        if (!allowedSet.has(key.toUpperCase())) {
+          return {
+            decision: "DENY",
+            ruleId: "ENV_NOT_ALLOWED",
+            reason: `Environment variable not allowed: ${key}`,
+          };
+        }
+      }
     }
 
     return { decision: "ALLOW", ruleId: cmdPolicy.id, reason: "Command policy satisfied" };

@@ -12,9 +12,9 @@ SpecWeft is a local-first, free-first development control system that turns soft
 - Codex CLI is an optional one-shot Planner; specification only.
 - Claude Code CLI is an optional diff-only Reviewer.
 - Planner usage is limited to one call per task; review is optional.
-- Project scope, file writes, terminal commands, and Git operations require explicit policy and approval.
-- Agent processes must run inside an OS-enforced execution boundary; MCP or prompt-level controls alone are insufficient.
-- Protected project writes must be performed by a trusted promotion broker after approval, not directly by an agent.
+- Project scope, file writes, terminal commands, and Git operations are policy-checked and approval-gated when routed through SpecWeft; native agent tools may bypass these workflows.
+- Terminal commands routed through the SpecWeft approval broker run directly on the host (host-native mode); no separate sandbox or VM is required.
+- Host-native execution is not a security boundary: child processes inherit the current user's OS permissions, and native agent tools may bypass the broker.
 - The orchestrator and security/approval engine are independent of MyDesktopMcpServer.
 - Local-first operation and free-first model usage.
 
@@ -26,12 +26,12 @@ SpecWeft is a local-first, free-first development control system that turns soft
 - Phase 3 core orchestrator: implemented (task manager, persistence, event handler, recovery, composition root).
 - Phase 4 agent adapters: implemented (OpenCode, Codex, Claude adapters with argument-array launch, detect, version, cancel, session tracker).
 - Phase 5 approval brokers: implemented (file-write + terminal approval, nonce binding, expiry, single-use, audit log, policy engine).
-- Phase 6 Windows isolation probe: implemented (read-only capability probe; no Sandbox/Hyper-V/BIOS/ACL changes).
+- Phase 6 host-native execution: implemented for brokered terminal commands (Node.js spawn, shell disabled, environment allowlist, output caps, timeout/process-tree termination); host capability probe is informational only.
 - Phase 7 OpenCode integration: implemented (MCP stdio server for OpenCode Desktop + loopback approval dashboard).
-- Phase 8 verification engine + security tests: implemented (137 tests passing).
+- Phase 8 verification engine + security tests: implemented (143 tests currently pass; see docs/test-report.md).
 - Phase 9 release docs: implemented (installation, configuration, user guide, troubleshooting, test report, release notes, known limitations).
 
-**Security posture:** This MVP does **not** implement OS-level execution-boundary enforcement. Agents run with the interactive user's full privileges. Do not run untrusted agents with write or terminal access until OS isolation is implemented and tested. See docs/known-limitations.md.
+**Security posture:** SpecWeft uses host-native process execution, not a sandbox. Commands run with the current user's permissions. Approval and policy checks apply only to operations routed through SpecWeft; native agent tools may bypass them. Use only trusted agents, repositories, skills, and MCP servers. See [host-native execution](docs/architecture/host-native-execution.md) and docs/known-limitations.md.
 
 ## Start here
 
@@ -41,7 +41,7 @@ SpecWeft is a local-first, free-first development control system that turns soft
 4. [Agent roles](docs/architecture/agent-model.md)
 5. [Task lifecycle](docs/workflows/task-lifecycle.md)
 6. [Security model](docs/architecture/security-model.md)
-7. [Windows execution boundary](docs/architecture/windows-execution-boundary.md)
+7. [Host-native execution](docs/architecture/host-native-execution.md)
 8. [Task workspace and brokers](docs/architecture/task-workspace-and-brokers.md)
 9. [Approval protocol](docs/specifications/approval-protocol.md)
 10. [Security test plan](docs/specifications/security-test-plan.md)
@@ -63,7 +63,7 @@ SpecWeft is a local-first, free-first development control system that turns soft
 - schemas/ — planned machine-readable contracts (blueprint schema implemented in src/blueprint/schema.ts)
 - skills/ — OpenCode skill definitions (task guidance for agents)
 - src/ — implementation (core, blueprint, agents/opencode, agents/codex, agents/claude, security, workspace, verification, mcp, dashboard)
-- tests/ — unit tests (137 passing)
+- tests/ — unit tests
 
 ## Important status convention
-Documentation describes intended architecture unless explicitly marked implemented and verified. Markdown instructions are not an enforcement boundary; OS-level controls and sandboxing are required before running untrusted agents with write or terminal access.
+Documentation describes intended architecture unless explicitly marked implemented and verified. Markdown instructions, approval prompts, and MCP brokers are not enforcement boundaries. Host-native mode is intended for trusted local development only; use real OS isolation for untrusted agents or repositories.

@@ -69,6 +69,8 @@ export interface AgentSession {
   readonly agent: "opencode" | "codex" | "claude";
   readonly executablePath: string;
   readonly version?: string;
+  /** Native session/thread ID returned by the selected CLI (distinct from SpecWeft id). */
+  readonly nativeSessionId?: string;
   readonly cwd: string;
   readonly startedAt?: string;
   readonly exitedAt?: string;

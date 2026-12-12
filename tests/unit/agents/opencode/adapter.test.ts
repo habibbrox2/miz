@@ -53,6 +53,10 @@ function makeFakeProc() {
 }
 
 describe("OpenCode adapter", () => {
+  it("does not advertise native resume until live continuation is verified", () => {
+    expect(makeAdapter().capabilities.supportsSessionResume).toBe(false);
+  });
+
   beforeEach(() => {
     vi.clearAllMocks();
     mockSpawn.mockClear();
@@ -79,8 +83,10 @@ describe("OpenCode adapter", () => {
     expect(await adapter.version()).toBe("opencode-cli 2.4.3");
   });
 
-  it("validateInterface returns compatible when version resolves", async () => {
-    mockExecFileSync.mockReturnValue("opencode-cli 2.4.3");
+  it("validateInterface verifies the documented run/session resume flags", async () => {
+    mockExecFileSync.mockImplementation((_command: string, args: string[]) =>
+      args[0] === "--version" ? "opencode-cli 2.4.3" : "opencode run --session ID --format json",
+    );
     const adapter = makeAdapter();
     const result = await adapter.validateInterface();
     expect(result.compatible).toBe(true);
@@ -114,9 +120,27 @@ describe("OpenCode adapter", () => {
     expect(mockSpawn).toHaveBeenCalledTimes(1);
     const [cmd, args] = mockSpawn.mock.calls[0];
     expect(cmd).toBe("fake-opencode");
-    expect(args).toEqual(expect.arrayContaining(["--task", "Implement feature X"]));
+    expect(args).toEqual(["run", "--format", "json", "Implement feature X"]);
     expect(result.exitCode).toBe(0);
     expect(result.terminated).toBe(false);
+  });
+
+  it("resumes the exact native OpenCode session ID", async () => {
+    const proc = makeFakeProc();
+    mockSpawn.mockReturnValue(proc);
+    const adapter = makeAdapter();
+    const promise = adapter.start({
+      session: { ...makeSession("sess_resume"), nativeSessionId: "ses_native_123" },
+      taskBrief: "Continue from checkpoint",
+      workingDirectory: "F:/Development/Tools/SpecWeft",
+      timeoutMs: 30000,
+    });
+    proc.__triggerClose(0);
+    await promise;
+    const [, args] = mockSpawn.mock.calls[0];
+    expect(args).toEqual([
+      "run", "--session", "ses_native_123", "--format", "json", "Continue from checkpoint",
+    ]);
   });
 
   it("cancel kills the process", async () => {

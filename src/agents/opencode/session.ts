@@ -7,6 +7,7 @@
  */
 
 import type { AgentSession } from "../../core/task-types.js";
+import type { SqlPersistence } from "../../core/persistence.js";
 import { OpenCodeAdapter } from "./adapter.js";
 import type { AgentResult } from "../base.js";
 
@@ -21,7 +22,10 @@ export interface OpenCodeSession {
 export class OpenCodeSessionTracker {
   private sessions = new Map<string, OpenCodeSession>();
 
-  constructor(private adapter: OpenCodeAdapter) {}
+  constructor(
+    private adapter: OpenCodeAdapter,
+    private persistence?: SqlPersistence,
+  ) {}
 
   async create(
     session: AgentSession,
@@ -37,8 +41,31 @@ export class OpenCodeSessionTracker {
     });
 
     const startedAt = new Date();
+    const finishedAt = new Date();
+    const persistedSession: AgentSession = result.nativeSessionId
+      ? { ...session, nativeSessionId: result.nativeSessionId }
+      : session;
+    if (this.persistence) {
+      const record = {
+        id: persistedSession.id,
+        taskId: persistedSession.taskId,
+        agent: "opencode" as const,
+        executablePath: persistedSession.executablePath,
+        nativeSessionId: persistedSession.nativeSessionId,
+        version: persistedSession.version,
+        cwd: persistedSession.cwd,
+        startedAt: persistedSession.startedAt ?? startedAt.toISOString(),
+        exitedAt: finishedAt.toISOString(),
+        exitCode: result.exitCode ?? undefined,
+        terminated: result.terminated,
+      };
+      const existing = this.persistence.getAgentSessionsForTask(persistedSession.taskId)
+        .some((item) => item.id === persistedSession.id);
+      if (existing) this.persistence.updateAgentSession(record);
+      else this.persistence.createAgentSession(record);
+    }
     const tracked: OpenCodeSession = {
-      session,
+      session: persistedSession,
       adapter: this.adapter,
       startedAt,
       lastResult: result,

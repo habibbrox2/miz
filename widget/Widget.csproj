@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk.WindowsDesktop">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <StartupUri="MainWindow.xaml</StartupUri>
+    <WindowStyle>None</WindowStyle>
+    <ResizeMode>NoResize</ResizeMode>
+    <Topmost>true</TopMost>
+  </PropertyGroup>
+</Project>

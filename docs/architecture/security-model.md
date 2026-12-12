@@ -1,28 +1,29 @@
 # Security and Approval Model
 
 ## Security objective
-Prevent an AI agent, compromised repository instruction, or child process from accessing out-of-scope data, modifying protected project files without explicit approval, executing unapproved commands, or changing Git state beyond the granted authority.
+Provide application-level policy checks, explicit approval workflows, and auditable task handling for trusted local agents. Host-native mode does not prevent native agent tools or child processes from accessing resources available to the current user.
 
 ## Core principles
 - Default deny and least privilege.
 - Explicit project allowlists and sensitive-path exclusions.
 - Separate read, write, terminal, network, and Git permissions.
 - Human approval is distinct from agent planning, model output, or technical review.
-- OS-enforced isolation is mandatory; prompts, MCP gateways, and dashboard approval alone are not security boundaries.
-- Agent work occurs in an isolated task workspace; changes reach the protected project only through a trusted promotion broker.
+- Host-native mode runs commands as the current user; it does not provide OS-enforced isolation.
+- Prompts, MCP gateways, and dashboard approval are workflow controls, not OS security boundaries.
+- Task workspaces organize files and evidence but do not prevent native agents from accessing other user-readable paths.
 
 ## Operation policy
 | Operation | Default |
 |---|---|
-| Read approved non-sensitive files | Allow within isolated project scope |
-| Read outside approved roots | Deny |
-| Read secrets, credentials, private keys, certificates, or database dumps | Deny |
-| Create/write/edit/move in protected project | Separate approval and brokered promotion |
-| Delete in protected project | Disabled; separate future policy required |
-| Terminal command | Separate exact-command approval within restricted boundary |
-| Network access | Deny unless task-specific allowlist exists |
-| Git status/diff | Read-only |
-| Commit/push/merge/remote change | Separate explicit approval |
+| Read approved non-sensitive files | Allow by application policy; not OS-contained |
+| Read outside approved roots | Deny by application policy only; native tools may bypass |
+| Read secrets, credentials, private keys, certificates, or database dumps | Deny by application policy only; keep secrets out of agent context |
+| Create/write/edit/move in protected project | Approval workflow when routed through SpecWeft; native tools may bypass |
+| Delete in protected project | Disabled in broker workflow; native tools may bypass |
+| Terminal command | Exact-command, single-use approval when routed through broker; native tools may bypass |
+| Network access | Inherits current user's network access; no host-native egress enforcement |
+| Git status/diff | Read-only in the SpecWeft workflow; native tools may bypass |
+| Commit/push/merge/remote change | Separate approval when routed through SpecWeft; native tools may bypass |
 | Deploy/publish/destructive migration | Deny until explicitly authorized |
 
 ## Approval binding
@@ -46,17 +47,15 @@ Any change to path, content, executable, arguments, working directory, target st
 - Metadata-only audit log; never log secrets, credentials, or full file contents.
 - Agent processes cannot approve their own operations.
 
-## OS-level enforcement
-Native OpenCode/Codex/Claude tools and child processes may bypass an MCP approval gateway. All agent processes must therefore run inside a restricted OS boundary with:
-- A dedicated low-privilege identity or equivalent restricted token.
-- Filesystem ACLs that grant write access only to task scratch space, not protected project roots.
-- Explicit read allowlists and sensitive-path exclusions.
-- A trusted promotion broker running outside the agent security context; only it may write approved changes to protected roots.
-- Restricted process creation, controlled executable policy, and argument-array process launch.
-- Network disabled by default or constrained by task-specific egress allowlists.
-- Windows Job Object limits for process-tree lifecycle, memory/CPU limits, and kill-on-cancel; Job Objects are not filesystem/network isolation by themselves.
-- Stronger isolation using Windows Sandbox, Hyper-V VM, or another supported OS sandbox where host filesystem protections cannot be proven.
-- Symlink, junction, reparse-point, hard-link, path traversal, alternate data stream, and TOCTOU defenses.
+## Host-native execution and residual controls
+Native OpenCode/Codex/Claude tools and child processes may bypass an MCP approval gateway. In host-native mode they run with the current user's permissions. The following controls improve reviewability but do not create an OS security boundary:
+- Exact executable and argument arrays with shell interpolation disabled.
+- Explicit environment allowlists and bounded stdout/stderr capture.
+- Command policy validation and single-use approval before brokered execution.
+- Timeouts and best-effort process-tree termination.
+- Project allowlists and sensitive-path exclusions as application-level guardrails only.
+- Backups, Git diffs, and human review before accepting agent changes.
+- If strong containment is required, use a separate standard OS account or an OS-enforced sandbox/VM outside this host-native mode.
 - Resource, time, and child-process limits; process-tree cleanup on cancellation.
 
 ## Threat model
@@ -72,4 +71,4 @@ Consider prompt injection from repository files, malicious dependencies, comprom
 - SpecWeft must not treat Codex Desktop's permission UI as its security enforcement boundary. Protected writes must be prevented by OS permissions and performed only by the trusted promotion broker after SpecWeft approval.
 
 ## Residual risk and implementation status
-This document is a design requirement, not implemented enforcement. Until the OS isolation, broker, and end-to-end security tests exist, do not run untrusted agent sessions with broad write or terminal permissions. A dashboard or MCP approval flow without OS-enforced restrictions is insufficient.
+Host-native execution is implemented as process supervision, not OS-enforced containment. Do not run untrusted agent sessions, repositories, skills, or MCP servers with broad write or terminal permissions. A dashboard or MCP approval flow cannot prevent native agent tools from bypassing the broker.

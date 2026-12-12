@@ -61,6 +61,10 @@ function makeFakeProc() {
 }
 
 describe("Claude adapter", () => {
+  it("does not advertise native resume until live continuation is verified", () => {
+    expect(makeAdapter().capabilities.supportsSessionResume).toBe(false);
+  });
+
   beforeEach(() => {
     vi.clearAllMocks();
     mockSpawn.mockClear();
@@ -87,8 +91,10 @@ describe("Claude adapter", () => {
     expect(await adapter.version()).toBe("2.1.326");
   });
 
-  it("validateInterface returns compatible when version resolves", async () => {
-    mockExecFileSync.mockReturnValue("2.1.326");
+  it("validateInterface verifies print, JSON and native session resume flags", async () => {
+    mockExecFileSync.mockImplementation((_command: string, args: string[]) =>
+      args[0] === "--version" ? "2.1.326" : "claude --print --output-format json --session-id UUID --resume ID",
+    );
     const adapter = makeAdapter();
     const result = await adapter.validateInterface();
     expect(result.compatible).toBe(true);
@@ -122,11 +128,32 @@ describe("Claude adapter", () => {
     expect(mockSpawn).toHaveBeenCalledTimes(1);
     const [cmd, args] = mockSpawn.mock.calls[0];
     expect(cmd).toBe("fake-claude");
-    expect(args).toEqual(
-      expect.arrayContaining(["--prompt", "Review the task diff"]),
-    );
+    expect(args.slice(0, 4)).toEqual([
+      "--print", "--output-format", "json", "--session-id",
+    ]);
+    expect(args[5]).toBe("Review the task diff");
+    expect(String(args[4])).toMatch(/^[0-9a-f-]{36}$/i);
     expect(result.exitCode).toBe(0);
     expect(result.terminated).toBe(false);
+  });
+
+  it("resumes the exact native Claude session ID", async () => {
+    const proc = makeFakeProc();
+    mockSpawn.mockReturnValue(proc);
+    const adapter = makeAdapter();
+    const promise = adapter.start({
+      session: { ...makeSession("sess_resume"), nativeSessionId: "claude-native-123" },
+      taskBrief: "Continue from checkpoint",
+      workingDirectory: "F:/Development/Tools/SpecWeft",
+      timeoutMs: 30000,
+    });
+    proc.__triggerClose(0);
+    await promise;
+    const [, args] = mockSpawn.mock.calls[0];
+    expect(args).toEqual([
+      "--print", "--output-format", "json", "--resume",
+      "claude-native-123", "Continue from checkpoint",
+    ]);
   });
 
   it("cancel kills the process", async () => {

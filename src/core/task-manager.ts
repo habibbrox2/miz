@@ -13,19 +13,23 @@ import type { TaskImport } from "./persistence.js";
 import { transition, isTerminal, ALL_STATES, type TaskState } from "./state-machine.js";
 import { EventHandler } from "./event-handler.js";
 import { SqlPersistence } from "./persistence.js";
+import { TaskOrchestrationStore } from "./task-orchestration-store.js";
 
 export interface TaskManagerOptions {
   persistence: SqlPersistence;
   events: EventHandler;
+  orchestrationStore?: TaskOrchestrationStore;
 }
 
 export class TaskManager {
   private persistence: SqlPersistence;
   private events: EventHandler;
+  private orchestrationStore?: TaskOrchestrationStore;
 
   constructor(options: TaskManagerOptions) {
     this.persistence = options.persistence;
     this.events = options.events;
+    this.orchestrationStore = options.orchestrationStore;
   }
 
   async createTask(input: {
@@ -54,6 +58,14 @@ export class TaskManager {
     };
 
     this.persistence.createTask(task);
+    // The SQL task record is written first. If the process exits before queue
+    // insertion, startup reconciliation can safely add the missing queue entry.
+    await this.orchestrationStore?.enqueue({
+      taskId: task.id,
+      projectId: task.projectId,
+      title: task.title,
+      description: task.description,
+    });
     await this.events.emit({
       type: "task.created",
       taskId: id,
@@ -77,10 +89,27 @@ export class TaskManager {
   async transitionTask(
     id: string,
     nextStatus: TaskImport["status"],
+    execution?: { ownerSessionId: string; lockToken: string },
   ): Promise<{ ok: true; task: TaskImport } | { ok: false; reason: string }> {
     const current = this.persistence.getTask(id);
     if (!current) {
       return { ok: false, reason: `Task ${id} not found` };
+    }
+
+    if (
+      this.orchestrationStore &&
+      ["IMPLEMENTING", "COMPLETED", "FAILED"].includes(nextStatus)
+    ) {
+      if (
+        !execution ||
+        !(await this.orchestrationStore.ownsTaskLock({
+          taskId: id,
+          ownerSessionId: execution.ownerSessionId,
+          lockToken: execution.lockToken,
+        }))
+      ) {
+        return { ok: false, reason: "A valid project execution lock is required for this implementation transition" };
+      }
     }
 
     const result = transition(current.status, nextStatus);
@@ -90,6 +119,27 @@ export class TaskManager {
 
     const now = new Date().toISOString();
     const updated: TaskImport = { ...current, status: nextStatus, updatedAt: now };
+
+    // Release/fence the writer before persisting a terminal status. If the
+    // lease expired, no terminal SQL state is written under a stale owner.
+    if (this.orchestrationStore && execution && nextStatus === "COMPLETED") {
+      await this.orchestrationStore.release({
+        projectId: current.projectId,
+        taskId: id,
+        ownerSessionId: execution.ownerSessionId,
+        lockToken: execution.lockToken,
+        outcome: "completed",
+      });
+    } else if (this.orchestrationStore && execution && nextStatus === "FAILED") {
+      await this.orchestrationStore.release({
+        projectId: current.projectId,
+        taskId: id,
+        ownerSessionId: execution.ownerSessionId,
+        lockToken: execution.lockToken,
+        outcome: "paused",
+      });
+    }
+
     this.persistence.updateTask(updated);
 
     await this.events.emit({
@@ -109,6 +159,10 @@ export class TaskManager {
     const current = this.persistence.getTask(id);
     if (!current) return false;
     if (isTerminal(current.status)) return false;
+    if (this.orchestrationStore) {
+      const cancelled = await this.orchestrationStore.cancelQueuedTask(id);
+      if (!cancelled) return false;
+    }
 
     const now = new Date().toISOString();
     const updated: TaskImport = {
@@ -128,12 +182,56 @@ export class TaskManager {
   }
 
   /**
+   * Explicitly cancel an active task with the current execution fencing token.
+   * This is separate from cancelTask(), which only accepts queued/paused tasks.
+   */
+  async cancelActiveTask(
+    id: string,
+    execution: { ownerSessionId: string; lockToken: string },
+    reason?: string,
+  ): Promise<boolean> {
+    const current = this.persistence.getTask(id);
+    if (!current || isTerminal(current.status) || !this.orchestrationStore) return false;
+
+    await this.orchestrationStore.cancelActiveTask({
+      projectId: current.projectId,
+      taskId: id,
+      ownerSessionId: execution.ownerSessionId,
+      lockToken: execution.lockToken,
+    });
+
+    const updated: TaskImport = {
+      ...current,
+      status: "CANCELLED",
+      updatedAt: new Date().toISOString(),
+      error: reason ?? undefined,
+    };
+    this.persistence.updateTask(updated);
+    await this.events.emit({ type: "task.cancelled", taskId: id, reason });
+    return true;
+  }
+
+  /**
    * Mark a task as failed with an error message.
    */
-  async failTask(id: string, error: string): Promise<boolean> {
+  async failTask(
+    id: string,
+    error: string,
+    execution?: { ownerSessionId: string; lockToken: string },
+  ): Promise<boolean> {
     const current = this.persistence.getTask(id);
     if (!current) return false;
     if (isTerminal(current.status)) return false;
+    if (this.orchestrationStore) {
+      if (
+        !execution ||
+        !(await this.orchestrationStore.ownsTaskLock({
+          taskId: id,
+          ownerSessionId: execution.ownerSessionId,
+          lockToken: execution.lockToken,
+        }))
+      ) return false;
+    }
 
     const now = new Date().toISOString();
     const updated: TaskImport = {
@@ -142,6 +240,15 @@ export class TaskManager {
       updatedAt: now,
       error,
     };
+    if (this.orchestrationStore && execution) {
+      await this.orchestrationStore.release({
+        projectId: current.projectId,
+        taskId: id,
+        ownerSessionId: execution.ownerSessionId,
+        lockToken: execution.lockToken,
+        outcome: "paused",
+      });
+    }
     this.persistence.updateTask(updated);
 
     await this.events.emit({

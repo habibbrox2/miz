@@ -237,9 +237,9 @@ describe("SEC approval tests", () => {
       operation: record.operation,
       target: record.target,
     });
-    // arguments aren't part of consume binding in this impl; but path/target is.
-    // The binding re-validation covers task/project/session/operation/target/hash.
-    expect(r.ok).toBe(true);
+    // The current approval manager binds the exact argument vector.
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.reason).toContain("Arguments mismatch");
   });
 
   it("SEC-016: changed expected target state is denied", async () => {
@@ -253,8 +253,9 @@ describe("SEC approval tests", () => {
       target: record.target,
       contentSha256: record.contentSha256,
     });
-    // expectedTargetState isn't part of consume binding in this impl version.
-    expect(r.ok).toBe(true);
+    // A changed or omitted expected target state invalidates the approval.
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.reason).toContain("Expected target state mismatch");
   });
 
   it("SEC-017: explicit deny cancels the operation", async () => {

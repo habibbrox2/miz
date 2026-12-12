@@ -8,9 +8,11 @@
  * raw environment variables.
  */
 
+import type { SqlPersistence } from "../core/persistence.js";
+
 export interface AuditEntry {
   readonly timestamp: string;
-  readonly event: "approval.requested" | "approval.decided" | "approval.consumed" | "approval.expired" | "approval.cancelled" | "task.transitioned" | "task.cancelled" | "task.failed" | "session.started" | "session.ended";
+  readonly event: "approval.requested" | "approval.decided" | "approval.consumed" | "approval.expired" | "approval.cancelled" | "approval.rejected" | "task.transitioned" | "task.cancelled" | "task.failed" | "session.started" | "session.ended";
   readonly taskId: string;
   readonly projectId: string;
   readonly agentSessionId?: string;
@@ -23,18 +25,45 @@ export interface AuditEntry {
   readonly result?: "success" | "failure";
 }
 
+function redactSecrets(value: string | undefined): string | undefined {
+  if (!value) return value;
+  return value
+    .replace(/\b(sk-[A-Za-z0-9_-]{12,}|ghp_[A-Za-z0-9]{16,}|AKIA[0-9A-Z]{16}|Bearer\s+[A-Za-z0-9._-]{12,})\b/gi, "[REDACTED]")
+    .replace(/(password|secret|token|api[_-]?key)\s*[:=]\s*\S+/gi, "$1=[REDACTED]");
+}
+
 export class AuditLog {
   private entries: AuditEntry[] = [];
+  private persistence?: SqlPersistence;
+
+  constructor(persistence?: SqlPersistence) {
+    this.persistence = persistence;
+  }
 
   record(entry: Omit<AuditEntry, "timestamp">): void {
-    this.entries.push({ ...entry, timestamp: new Date().toISOString() });
+    const sanitized: AuditEntry = {
+      ...entry,
+      target: redactSecrets(entry.target),
+      reason: redactSecrets(entry.reason),
+      timestamp: new Date().toISOString(),
+    };
+    this.entries.push(sanitized);
+    if (this.persistence) {
+      this.persistence.appendAuditEvent(sanitized);
+    }
   }
 
   getEntries(): AuditEntry[] {
+    if (this.persistence) {
+      return this.persistence.getAuditEvents() as AuditEntry[];
+    }
     return [...this.entries];
   }
 
   getEntriesForTask(taskId: string): AuditEntry[] {
+    if (this.persistence) {
+      return this.persistence.getAuditEvents(taskId) as AuditEntry[];
+    }
     return this.entries.filter((e) => e.taskId === taskId);
   }
 

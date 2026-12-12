@@ -1,87 +1,93 @@
 # SpecWeft Known Limitations & Residual Risk Register
 
-**MVP release** — Windows 10 Pro x64 (ALIF-HOME)
+**Host-native MVP** — Windows 10 Pro x64 (ALIF-HOME)
 
-This document records what SpecWeft does **not** yet do, and the residual risks that remain. Per the master instruction §17 (§937): *"If OS-level isolation remains unresolved, the product must explicitly remain in restricted mode and must not claim full security readiness."*
+This document records the limitations and residual risks of the selected host-native execution mode.
 
-## 1. No OS-level execution boundary (primary limitation)
+## 1. Host-native execution is not a sandbox (primary limitation)
 
-SpecWeft has **no implemented OS-level sandbox or restricted process boundary**. Agents (OpenCode, and optionally Codex/Claude) run with the **full privileges of the interactive user**. The approval brokers and policy engine are software controls that can be bypassed by an agent using native filesystem or terminal tools directly.
+SpecWeft deliberately does not create or require Windows Sandbox, Hyper-V, a VM, a restricted token, AppContainer, a dedicated execution account, or a Job Object runner for its active terminal command path.
 
-- `docs/architecture/windows-execution-boundary.md` documents the design (restricted token + NTFS ACL + Job Object + trusted promotion broker) but it is **not implemented**.
-- `src/security/isolation-probe.ts` provides a **read-only** capability probe to determine what isolation is achievable on the host, without changing anything.
-- The probe on ALIF-HOME recommends `job-object-only` or `restricted-token-acl` depending on admin rights and `icacls` availability — neither is implemented.
+OpenCode, Codex, Claude, and brokered child processes run under the current user's OS identity and inherit that user's filesystem, process, and network permissions. Task workspaces are organizational scratch directories, not enforced access boundaries.
 
-**Risk:** An agent or compromised instruction can read, write, or delete any file the user can access, run any command, and exfiltrate data, without SpecWeft being able to prevent it.
+The terminal approval broker adds application-level policy checks and single-use human approval for commands that are routed through it. Native agent terminal/file tools, MCP servers, scripts, and other child processes may operate outside that broker.
 
-**Mitigation:** Do not run untrusted agent sessions with write or terminal access on this host until OS isolation is implemented and tested. Use SpecWeft in **read-only / planning-only mode** until then.
+**Risk:** A trusted or compromised agent may read, modify, or delete any resource available to the current user, execute arbitrary commands, access the network, or expose secrets present in the agent context.
 
-## 2. No separate approval dashboard UI
+**Mitigations:**
+- Use host-native mode only with trusted agents, repositories, dependencies, skills, and MCP servers.
+- Do not run OpenCode, Codex, Claude, or SpecWeft as Administrator unless a task genuinely requires elevation.
+- Keep API keys, passwords, private keys, database dumps, and unrelated personal files out of agent context.
+- Maintain recoverable backups and Git checkpoints; inspect diffs before accepting changes.
+- For untrusted workloads or strong containment, use a separate standard OS account with reviewed permissions or a real OS-enforced sandbox/VM outside this mode.
 
-The approval brokers (`src/security/file-approval-broker.ts`, `src/security/terminal-approval-broker.ts`) and the MCP surface (`src/mcp/`) exist, but there is **no authenticated local approval dashboard**. Approval decisions are made through the MCP tool `specweft.decide_approval` or directly in code.
+## 2. Broker approval does not mediate every agent operation
 
-**Risk:** Approvals lack the authenticated-session, CSRF, rate-limit, and audit protections described in `docs/architecture/security-model.md` §7.F.
+The terminal and file approval brokers apply only to operations that explicitly use those services. Native tools inside coding agents may write files or run commands without invoking SpecWeft.
 
-**Mitigation:** Treat all approval decisions as high-sensitivity; verify the exact operation before deciding.
+**Risk:** A user may incorrectly assume that an approval dashboard or MCP tool gates every native agent action.
 
-## 3. Optional adapters (Codex / Claude) not implemented
+**Mitigation:** Treat approval as a workflow safeguard, not a security guarantee. Use the agent's own permission controls as an additional layer, but do not treat them as OS enforcement.
 
-Only the **OpenCode adapter** (`src/agents/opencode/adapter.ts`) is implemented. The Codex Planner and Claude Reviewer adapters are not implemented.
+## 3. No separate authenticated approval dashboard
 
-**Risk:** None direct — but the optional planner/reviewer workflow described in `docs/architecture/agent-model.md` cannot be automated through SpecWeft yet.
+The approval brokers and MCP surface exist, but the current release does not provide a complete standalone authenticated approval dashboard for every operation.
 
-**Mitigation:** Use OpenCode as the sole implementer (small-task policy). Manually invoke Codex/Claude outside SpecWeft if needed, following `policies/usage-limits.md`.
+**Risk:** Approval decisions may lack the authentication, CSRF, rate-limit, and session protections described in the target architecture.
 
-## 4. No Git integration
+**Mitigation:** Treat approval decisions as high-sensitivity and verify the exact operation, command, arguments, path, and risk before approving.
 
-SpecWeft is **not a Git repository** at time of initial MVP (one was created during setup). There is no worktree lifecycle, no diff capture, no commit/push/merge integration.
+## 4. Optional planner/reviewer workflow limitations
 
-**Risk:** The diff-based review workflow (`docs/agent-compatibility.md`, `docs/workflows/task-lifecycle.md`) cannot be performed through SpecWeft.
+OpenCode is the primary implementation agent. Codex is intended as a one-shot planner and Claude as an optional diff-only reviewer; their use and role enforcement depend on the configured adapters and workflow.
 
-**Mitigation:** Manage Git manually outside SpecWeft.
+**Risk:** The optional planner/reviewer workflow may not be fully automated or enforced in every integration.
 
-## 5. Persistence is in-memory SQLite
+**Mitigation:** Verify each adapter's interface and keep optional planner/reviewer tasks narrowly scoped.
 
-`sql.js` holds task/approval metadata in memory. `persistence.export()` can serialize to a file, but there is no automatic durable storage, encryption-at-rest, or backup.
+## 5. Git workflow and protected writes
 
-**Risk:** Task and approval metadata is lost if the process exits without exporting.
+Git operations and file-write approval workflows provide application-level validation. They do not prevent a native agent tool from changing the working tree directly.
 
-**Mitigation:** Export metadata (`persistence.export()`) after significant operations if durability is needed.
+**Risk:** Unreviewed changes may be made outside the approval broker.
 
-## 6. No secrets management
+**Mitigation:** Use Git status/diff frequently, keep backups, and review the complete diff before commit, push, merge, or deployment.
 
-SpecWeft does not handle credentials, tokens, or private keys. The audit log is metadata-only (no secrets, no full file contents) by design, but there is no secret store.
+## 6. Persistence is in-memory SQLite
 
-**Risk:** Users must not pass secrets through task descriptions, blueprints, or approval purposes.
+`sql.js` holds task/approval metadata in memory. `persistence.export()` can serialize it, but automatic durable storage, encryption-at-rest, and backup are not fully implemented.
 
-**Mitigation:** Keep secrets out of SpecWeft metadata entirely.
+**Risk:** Task and approval metadata may be lost if the process exits without exporting.
 
-## 7. Single workstation, single user
+**Mitigation:** Export metadata after significant operations when durability is needed.
 
-SpecWeft targets one Windows x64 workstation, local-only. No multi-user, remote access, or cloud coordination.
+## 7. No secrets management
 
-**Risk:** None beyond the single-user trust boundary.
+SpecWeft does not provide a dedicated credential vault. The audit log is metadata-only by design, but task descriptions, blueprints, process environments, and agent context can still contain sensitive values if supplied by the user.
 
-## 8. Resource limits not enforced
+**Risk:** Secrets may be exposed to agents, subprocesses, logs, or external model providers.
 
-CPU, memory, process-count, and wall-clock limits are defined in `CommandPolicy` but **not enforced** at the OS level (no Job Object implementation).
+**Mitigation:** Keep secrets out of task metadata and prompts. Use vendor credential stores and environment allowlists where possible.
 
-**Risk:** A runaway agent process can consume host resources.
+## 8. Resource limits are best-effort
 
-**Mitigation:** Monitor agent sessions externally; cancel tasks through the MCP surface to stop the orchestrator's tracked work (agent process termination depends on OS enforcement).
+The host-native command runner enforces a wall-clock timeout, bounds captured stdout/stderr, and requests process-tree termination on Windows using `taskkill /T /F`. It does not enforce CPU, memory, or child-process count limits at the OS level.
+
+**Risk:** A runaway or detached child process may consume host resources or outlive the direct process.
+
+**Mitigation:** Monitor processes externally and cancel tasks when needed. Do not treat the timeout as a hard OS resource quota.
 
 ## Residual risk register
 
 | Risk | Severity | Likelihood | Mitigation status |
 |---|---|---|---|
-| Agent bypasses approval via native file/terminal tools | Critical | High | Not mitigated — requires OS isolation |
-| Approval decisions lack authentication / CSRF / rate limits | High | Medium | Not mitigated — no dashboard |
+| Agent accesses user-readable files or uses native tools to bypass approval | Critical | High | Accepted in host-native mode; trust and review controls only |
+| Network access or secret exposure by an agent | High | Medium | User-context permissions; keep secrets out of agent context |
+| Approval decisions lack complete dashboard authentication / CSRF / rate limits | High | Medium | Not fully mitigated |
 | Metadata loss on process exit | Medium | Low | Partial — `persistence.export()` available |
-| Resource exhaustion by agent | Medium | Medium | Not mitigated — no Job Object |
-| Secrets accidentally logged | Low | Low | Mitigated — audit log is metadata-only |
+| Resource exhaustion by runaway child process | Medium | Medium | Partial — timeout/output cap and best-effort tree termination |
+| Secrets accidentally logged | Low | Low | Audit log is metadata-only; external process logs still require review |
 
 ## Release readiness
 
-Per the master instruction §17 (§937): **SpecWeft MVP must explicitly remain in restricted mode** until OS-level isolation is implemented and tested. This release provides the full contract layer (state machine, blueprint schema, policy engine, approval brokers, verification engine, MCP integration) and 92 passing unit tests, but **does not provide a security boundary**.
-
-Do not run untrusted agents with write or terminal access through SpecWeft until the limitations above are resolved.
+SpecWeft host-native mode is suitable for trusted local development workflows only. It is **not security-ready for untrusted agents or repositories** and must never claim to provide sandboxing or OS-enforced isolation. A separate OS account or real OS isolation technology is required when strong containment is a requirement.

@@ -26,10 +26,15 @@ export interface AgentStartInput {
   readonly workingDirectory: string;
   readonly environment?: ReadonlyArray<[string, string]>;
   readonly timeoutMs: number;
+  /** Native CLI session/thread ID to resume; omitted for a new session. */
+  readonly resumeFromSessionId?: string;
 }
 
 export interface AgentResult {
+  /** SpecWeft session ID used for process tracking. */
   readonly sessionId: string;
+  /** Native CLI session/thread ID, when the adapter can identify it. */
+  readonly nativeSessionId?: string;
   readonly exitCode: number | null;
   readonly stdout: string;
   readonly stderr: string;
@@ -49,7 +54,7 @@ export interface AgentAdapter {
   /** Report the installed agent version, or undefined if undetectable. */
   version(): Promise<string | undefined>;
 
-  /** Start an agent session inside the execution boundary. */
+  /** Start an agent CLI as a host-native child process under the current user's OS permissions. */
   start(input: AgentStartInput): Promise<AgentResult>;
 
   /** Cancel a running agent session and its process tree. */

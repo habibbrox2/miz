@@ -9,6 +9,7 @@
  */
 
 import type { AgentSession } from "../../core/task-types.js";
+import type { SqlPersistence } from "../../core/persistence.js";
 import { CodexAdapter } from "./adapter.js";
 import type { AgentResult } from "../base.js";
 
@@ -23,7 +24,10 @@ export interface CodexSession {
 export class CodexSessionTracker {
   private sessions = new Map<string, CodexSession>();
 
-  constructor(private adapter: CodexAdapter) {}
+  constructor(
+    private adapter: CodexAdapter,
+    private persistence?: SqlPersistence,
+  ) {}
 
   async create(
     session: AgentSession,
@@ -39,8 +43,31 @@ export class CodexSessionTracker {
     });
 
     const startedAt = new Date();
+    const finishedAt = new Date();
+    const persistedSession: AgentSession = result.nativeSessionId
+      ? { ...session, nativeSessionId: result.nativeSessionId }
+      : session;
+    if (this.persistence) {
+      const record = {
+        id: persistedSession.id,
+        taskId: persistedSession.taskId,
+        agent: "codex" as const,
+        executablePath: persistedSession.executablePath,
+        nativeSessionId: persistedSession.nativeSessionId,
+        version: persistedSession.version,
+        cwd: persistedSession.cwd,
+        startedAt: persistedSession.startedAt ?? startedAt.toISOString(),
+        exitedAt: finishedAt.toISOString(),
+        exitCode: result.exitCode ?? undefined,
+        terminated: result.terminated,
+      };
+      const existing = this.persistence.getAgentSessionsForTask(persistedSession.taskId)
+        .some((item) => item.id === persistedSession.id);
+      if (existing) this.persistence.updateAgentSession(record);
+      else this.persistence.createAgentSession(record);
+    }
     const tracked: CodexSession = {
-      session,
+      session: persistedSession,
       adapter: this.adapter,
       startedAt,
       lastResult: result,
