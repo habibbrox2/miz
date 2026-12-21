@@ -1,6 +1,6 @@
-# SpecWeft Configuration Reference
+# MIZ Configuration Reference
 
-SpecWeft is configured through source files and environment variables. There is no runtime configuration UI in this MVP release; edit the files directly and restart.
+MIZ is configured through source files and environment variables. There is no runtime configuration UI in this MVP release; edit the files directly and restart.
 
 ## TypeScript (`tsconfig.json`)
 

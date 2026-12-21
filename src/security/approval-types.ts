@@ -1,5 +1,5 @@
 /**
- * Made in Zinjira approval types.
+ * MIZ approval types.
  *
  * Per docs/specifications/complete-mvp-implementation-master-instruction.md §6.F (§286-299)
  * and §7.C (§376-390): approval binding to task/project/session/operation/canonical

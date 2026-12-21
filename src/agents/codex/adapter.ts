@@ -1,5 +1,5 @@
 /**
- * Made in Zinjira Codex CLI agent adapter.
+ * MIZ Codex CLI agent adapter.
  *
  * Adapts the OpenAI Codex CLI (`codex`) to the AgentAdapter contract.
  * Codex is an optional one-shot Planner: specification only, no file edits,

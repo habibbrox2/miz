@@ -1,5 +1,5 @@
 /**
- * Made in Zinjira persistence layer.
+ * MIZ persistence layer.
  *
  * Local SQLite metadata store via sql.js (pure-JS, no native build tooling).
  * Per docs/architecture/overview.md §46: "SQLite for task and approval metadata."
@@ -40,7 +40,7 @@ interface DbRow {
 type SqlValue = string | number | null | boolean;
 
 export interface SqlPersistenceOptions {
-  /** Optional file path for automatic load/save persistence (e.g. runtime/made-in-zinjira.db). */
+  /** Optional file path for automatic load/save persistence (e.g. runtime/miz.db). */
   dbPath?: string;
 }
 

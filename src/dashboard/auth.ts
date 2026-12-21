@@ -1,5 +1,5 @@
 /**
- * Made in Zinjira dashboard authentication and session management.
+ * MIZ dashboard authentication and session management.
  *
  * Per docs/architecture/security-model.md §7.F:
  * - Authenticated sessions with secure session handling

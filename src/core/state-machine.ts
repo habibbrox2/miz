@@ -1,5 +1,5 @@
 /**
- * Made in Zinjira task state machine.
+ * MIZ task state machine.
  *
  * Implements the lifecycle states from docs/specifications/complete-mvp-implementation-master-instruction.md §6.B:
  *

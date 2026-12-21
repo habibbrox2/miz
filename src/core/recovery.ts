@@ -1,5 +1,5 @@
 /**
- * Made in Zinjira task recovery.
+ * MIZ task recovery.
  *
  * Interrupted work is preserved. Recovery never converts an unfinished task
  * into FAILED merely because its timestamp is old, and never replays approvals

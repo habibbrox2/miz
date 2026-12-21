@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Made in Zinjira approval dashboard server — loopback-only HTTP UI.
+ * MIZ approval dashboard server — loopback-only HTTP UI.
  *
  * Run with: node dist/dashboard/server.js
  *
@@ -33,7 +33,7 @@ async function main() {
   });
 
   const port = await app.start();
-  console.log(`Made in Zinjira approval dashboard listening on http://127.0.0.1:${port}`);
+  console.log(`MIZ approval dashboard listening on http://127.0.0.1:${port}`);
   console.log("Press Ctrl+C to stop");
 
   // Graceful shutdown

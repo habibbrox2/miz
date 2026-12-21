@@ -1,5 +1,5 @@
 /**
- * Made in Zinjira file write approval broker.
+ * MIZ file write approval broker.
  *
  * Accepts a structured proposal for file.write / file.move operations, never an
  * agent-provided arbitrary destination command. Required claims: task ID, project ID,
@@ -279,7 +279,7 @@ async function writeFileAtomic(target: string, content: string): Promise<number>
   const dir = path.dirname(target);
   await fsp.mkdir(dir, { recursive: true });
   assertNoReparseOrHardLink(target);
-  const tmpName = `.made-in-zinjira-tmp-${process.pid}-${crypto.randomBytes(8).toString("hex")}`;
+  const tmpName = `.miz-tmp-${process.pid}-${crypto.randomBytes(8).toString("hex")}`;
   const tmpPath = path.join(dir, tmpName);
   const buf = Buffer.from(content, "utf8");
   await fsp.writeFile(tmpPath, buf);

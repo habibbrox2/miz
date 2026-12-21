@@ -1,13 +1,13 @@
-# SpecWeft Release Notes
+# MIZ Release Notes
 
 ## MVP Release (initial)
 
-**SpecWeft — AI Development Blueprint & Orchestration System**  
+**MIZ — AI Development Blueprint & Orchestration System**
 **Plan. Build. Verify. Deliver.**
 
 ### What's new
 
-This is the first functional release of SpecWeft. It implements the complete contract layer and a verified test suite on Windows 10 x64.
+This is the first functional release of MIZ. It implements the complete contract layer and a verified test suite on Windows 10 x64.
 
 ### Components implemented
 
@@ -57,4 +57,4 @@ This is the first functional release of SpecWeft. It implements the complete con
 
 - Tagline: Plan. Build. Verify. Deliver.
 - Colors: Deep Navy, Electric Cyan, Electric Blue, Violet Gradient
-- Assets: `assets/branding/specweft-logo.svg`, `assets/branding/specweft-icon.svg`
+- Assets: `assets/branding/miz-logo.svg`, `assets/branding/miz-icon.svg`

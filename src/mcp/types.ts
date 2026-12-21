@@ -1,5 +1,5 @@
 /**
- * Made in Zinjira MCP integration types.
+ * MIZ MCP integration types.
  */
 
 export interface ToolHandlerResult {

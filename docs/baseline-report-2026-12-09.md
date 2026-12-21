@@ -1,4 +1,4 @@
-# SpecWeft Baseline Report — 2026-12-09 (ALIF-HOME)
+# MIZ Baseline Report — 2026-12-09 (ALIF-HOME)
 
 **Source:** Phase 0 read-only environment audit per `docs/specifications/complete-mvp-implementation-master-instruction.md`.
 **Status:** All checks read-only. No files modified during audit.
@@ -62,7 +62,7 @@ All architecture/specification docs are explicitly marked "not implemented." Des
 
 1. **No OS enforcement exists** — agents run with full interactive-user power; docs correctly warn this is not a security boundary.
 2. **Codex Desktop experiment** (2026-12-09): write occurred with "Ask for approval" but no visible prompt → UI approval unreliable.
-3. **Interactive admin identity** hosts all agent processes; SpecWeft path has `Authenticated Users: Modify` → any agent can write the project today.
+3. **Interactive admin identity** hosts all agent processes; MIZ project path has `Authenticated Users: Modify` → any agent can write the project today.
 4. **RAM/disk pressure** (2.9 GB free RAM, 11 GB C:) constrains VM/sandbox prototypes and parallel agents.
 5. **Contradictory virt/hypervisor evidence** unresolved (BIOS confirmation still pending, read-only manual check required).
 

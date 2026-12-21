@@ -1,11 +1,11 @@
-# SpecWeft Architecture Overview
+# MIZ Architecture Overview
 
 ## Product objective
 Provide one controlled interface for turning development requests into specifications, implementation work, verification evidence, and auditable outcomes while minimizing external model calls.
 
 ## Logical components
 1. **OpenCode Desktop** — sole human-facing development control center.
-2. **SpecWeft Orchestrator** — task classification, lifecycle state, agent selection, scheduling, retries, and result aggregation.
+2. **MIZ Orchestrator** — task classification, lifecycle state, agent selection, scheduling, retries, and result aggregation.
 3. **Blueprint Engine** — creates a structured task specification from approved repository context.
 4. **Agent Adapters** — narrow process adapters for OpenCode, Codex CLI, and Claude Code CLI.
 5. **Shared Task Workspace** — task metadata, blueprint, diff, findings, test evidence, and final report.
@@ -17,7 +17,7 @@ Provide one controlled interface for turning development requests into specifica
 ## High-level flow
 ```mermaid
 flowchart TD
-  U[User request in OpenCode Desktop] --> O[SpecWeft Orchestrator]
+  U[User request in OpenCode Desktop] --> O[MIZ Orchestrator]
   O --> C[Classify task and validate project scope]
   C -->|Planner needed| P[Codex: one-shot specification only]
   C -->|Planner not needed| I[OpenCode implementation]

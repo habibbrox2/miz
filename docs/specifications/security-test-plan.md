@@ -1,4 +1,4 @@
-# SpecWeft Security Test Plan
+# MIZ Security Test Plan
 
 ## Status
 Legacy test specification for a possible future OS-isolated backend. These containment tests do not describe or validate the active host-native execution mode. Run only in a disposable test environment with synthetic data and explicit implementation/test approval.

@@ -1,4 +1,4 @@
-# SpecWeft Known Limitations & Residual Risk Register
+# MIZ Known Limitations & Residual Risk Register
 
 **Host-native MVP** — Windows 10 Pro x64 (ALIF-HOME)
 
@@ -6,7 +6,7 @@ This document records the limitations and residual risks of the selected host-na
 
 ## 1. Host-native execution is not a sandbox (primary limitation)
 
-SpecWeft deliberately does not create or require Windows Sandbox, Hyper-V, a VM, a restricted token, AppContainer, a dedicated execution account, or a Job Object runner for its active terminal command path.
+MIZ deliberately does not create or require Windows Sandbox, Hyper-V, a VM, a restricted token, AppContainer, a dedicated execution account, or a Job Object runner for its active terminal command path.
 
 OpenCode, Codex, Claude, and brokered child processes run under the current user's OS identity and inherit that user's filesystem, process, and network permissions. Task workspaces are organizational scratch directories, not enforced access boundaries.
 
@@ -16,14 +16,14 @@ The terminal approval broker adds application-level policy checks and single-use
 
 **Mitigations:**
 - Use host-native mode only with trusted agents, repositories, dependencies, skills, and MCP servers.
-- Do not run OpenCode, Codex, Claude, or SpecWeft as Administrator unless a task genuinely requires elevation.
+- Do not run OpenCode, Codex, Claude, or MIZ as Administrator unless a task genuinely requires elevation.
 - Keep API keys, passwords, private keys, database dumps, and unrelated personal files out of agent context.
 - Maintain recoverable backups and Git checkpoints; inspect diffs before accepting changes.
 - For untrusted workloads or strong containment, use a separate standard OS account with reviewed permissions or a real OS-enforced sandbox/VM outside this mode.
 
 ## 2. Broker approval does not mediate every agent operation
 
-The terminal and file approval brokers apply only to operations that explicitly use those services. Native tools inside coding agents may write files or run commands without invoking SpecWeft.
+The terminal and file approval brokers apply only to operations that explicitly use those services. Native tools inside coding agents may write files or run commands without invoking MIZ.
 
 **Risk:** A user may incorrectly assume that an approval dashboard or MCP tool gates every native agent action.
 
@@ -63,7 +63,7 @@ Git operations and file-write approval workflows provide application-level valid
 
 ## 7. No secrets management
 
-SpecWeft does not provide a dedicated credential vault. The audit log is metadata-only by design, but task descriptions, blueprints, process environments, and agent context can still contain sensitive values if supplied by the user.
+MIZ does not provide a dedicated credential vault. The audit log is metadata-only by design, but task descriptions, blueprints, process environments, and agent context can still contain sensitive values if supplied by the user.
 
 **Risk:** Secrets may be exposed to agents, subprocesses, logs, or external model providers.
 
@@ -90,4 +90,4 @@ The host-native command runner enforces a wall-clock timeout, bounds captured st
 
 ## Release readiness
 
-SpecWeft host-native mode is suitable for trusted local development workflows only. It is **not security-ready for untrusted agents or repositories** and must never claim to provide sandboxing or OS-enforced isolation. A separate OS account or real OS isolation technology is required when strong containment is a requirement.
+MIZ host-native mode is suitable for trusted local development workflows only. It is **not security-ready for untrusted agents or repositories** and must never claim to provide sandboxing or OS-enforced isolation. A separate OS account or real OS isolation technology is required when strong containment is a requirement.

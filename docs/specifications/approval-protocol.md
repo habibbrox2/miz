@@ -1,4 +1,4 @@
-# SpecWeft Approval Protocol
+# MIZ Approval Protocol
 
 ## Status
 Normative design contract; not yet implemented. This protocol does not itself enforce operating-system permissions.
@@ -33,7 +33,7 @@ The server generates IDs, nonce, timestamps, and hashes from the exact proposed 
 - Any change to the path, bytes/hash, target state, executable, arguments, working directory, operation, task, agent session, or policy version requires a new approval.
 
 ## File-write protocol
-1. Agent prepares candidate output in its task workspace when following the SpecWeft workflow; the workspace is not an OS-enforced boundary.
+1. Agent prepares candidate output in its task workspace when following the MIZ workflow; the workspace is not an OS-enforced boundary.
 2. Trusted service reads the candidate and computes SHA-256.
 3. Service resolves and validates the target path against the project allowlist; rejects links, traversal, device paths, and excluded paths.
 4. Approval UI or MCP surface displays exact target, operation, diff, content hash, expected prior state, and risk.

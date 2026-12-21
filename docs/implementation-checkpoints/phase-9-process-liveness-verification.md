@@ -1,7 +1,7 @@
 # Phase 9 — Process Liveness and Recovery Verification
 
 Date: 2026-12-13
-Project: SpecWeft
+Project: MIZ
 Worktree: `F:\Development\Worktrees\SpecWeft-persistent-task-orchestration`
 Branch: `feat/persistent-task-orchestration`
 

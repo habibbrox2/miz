@@ -1,5 +1,5 @@
 /**
- * Made in Zinjira verification engine.
+ * MIZ verification engine.
  *
  * Runs automated checks (tests, type checks, linting, builds, security scans) and
  * records exact evidence. Per §6.H: never report a test as passed unless it actually

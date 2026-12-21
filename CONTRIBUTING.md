@@ -4,7 +4,7 @@ Thank you for your interest in contributing. MIZ Bangladesh Labs is an open-sour
 
 ## Flagship project
 
-The flagship project is **Made in Zinjira** (legacy identity: SpecWeft). Contributions to the flagship project are welcome.
+The flagship project is **MIZ** (legacy identity: MIZ). Contributions to the flagship project are welcome.
 
 ## How to contribute
 

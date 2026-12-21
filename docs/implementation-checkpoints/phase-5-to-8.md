@@ -11,7 +11,7 @@
 - OpenCode V2 context hook compares the selected provider/model with the active task checkpoint.
 - A change transitions the checkpoint to `switch-pending` while preserving the project lease and active Task ID.
 - Mutating tools are removed from the replacement model context; the independent permission hook also denies writes.
-- Resume requires the exact checkpoint SHA-256 through `made-in-zinjira.queue.resume_ack`.
+- Resume requires the exact checkpoint SHA-256 through `miz.queue.resume_ack`.
 - Limitation: UI-level model switching in Codex/Claude or switching between separate CLI applications cannot be intercepted by the OpenCode plugin. Those transitions must use the MCP prepare/resume protocol and checkpoint reconstruction.
 
 ## Phase 6 — Agent adapters
@@ -46,7 +46,7 @@
 - Expired leases are not stolen while owner-process liveness is true or ambiguous; recovery fails closed. Exact owner tokens may release/cancel an expired but not-yet-reclaimed lease; a stale token cannot affect a new owner.
 - Checkpoints are SHA-256 integrity checked and contain model/provider identity only, never credentials.
 - The plugin applies both context tool removal and permission-hook denial, so model instructions are not the only enforcement layer.
-- Existing SpecWeft approval brokers remain the required path for host file/terminal operations.
+- Existing MIZ approval brokers remain the required path for host file/terminal operations.
 - Residual risk: the OpenCode plugin's event-driven auto-resume and permission behavior still require a real two-session Desktop E2E. The server startup/discovery test is not equivalent to exercising live model execution.
 
 ## Final gates before activation

@@ -1,4 +1,4 @@
-# SpecWeft Roadmap
+# MIZ Roadmap
 
 ## Phase 0 — Environment Audit
 **Status:** Complete — performed on ALIF-HOME (see docs/baseline-report-2026-12-09.md).

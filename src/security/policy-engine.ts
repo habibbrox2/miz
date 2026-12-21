@@ -1,5 +1,5 @@
 /**
- * Made in Zinjira policy engine.
+ * MIZ policy engine.
  *
  * Default-DENY allowlist enforcement per docs/specifications/complete-mvp-implementation-master-instruction.md §6.G (§300-312):
  * project allowlists, path restrictions, excluded paths, operation restrictions,

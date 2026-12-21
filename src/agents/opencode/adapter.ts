@@ -1,5 +1,5 @@
 /**
- * Made in Zinjira OpenCode agent adapter.
+ * MIZ OpenCode agent adapter.
  *
  * Adapts the OpenCode CLI (opencode-cli) to the AgentAdapter contract.
  * Uses argument arrays (never shell concatenation), captures exit code /

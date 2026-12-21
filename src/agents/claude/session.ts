@@ -1,5 +1,5 @@
 /**
- * Made in Zinjira Claude session tracker.
+ * MIZ Claude session tracker.
  *
  * Wraps a ClaudeAdapter start result into a durable session record that the
  * orchestrator can monitor and cancel. Claude runs as an optional diff-only

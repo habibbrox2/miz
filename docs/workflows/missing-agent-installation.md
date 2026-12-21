@@ -1,7 +1,7 @@
 # Missing Agent Installation Delegation
 
 ## Policy
-SpecWeft does not silently install, upgrade, repair, or authenticate OpenCode, Codex CLI, or Claude Code CLI. If a required executable is missing, the orchestrator creates a task for the designated installer/operator.
+MIZ does not silently install, upgrade, repair, or authenticate OpenCode, Codex CLI, or Claude Code CLI. If a required executable is missing, the orchestrator creates a task for the designated installer/operator.
 
 ## Delegation payload
 - Agent name and required role.

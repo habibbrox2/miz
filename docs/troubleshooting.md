@@ -1,4 +1,4 @@
-# SpecWeft Troubleshooting Guide
+# MIZ Troubleshooting Guide
 
 Common issues and how to resolve them.
 
@@ -24,7 +24,7 @@ Or run your terminal as Administrator and then `corepack enable`.
 
 **Cause:** `better-sqlite3` requires native compilation, which isn't available on this host.
 
-**Fix:** SpecWeft uses `sql.js` (pure-JS SQLite) instead. Ensure your `package.json` lists `sql.js`, not `better-sqlite3`. If you have a `node_modules` from a failed attempt, delete it and reinstall:
+**Fix:** MIZ uses `sql.js` (pure-JS SQLite) instead. Ensure your `package.json` lists `sql.js`, not `better-sqlite3`. If you have a `node_modules` from a failed attempt, delete it and reinstall:
 
 ```powershell
 Remove-Item -Recurse -Force node_modules
@@ -59,8 +59,8 @@ corepack pnpm@9.12.0 install
 **Fix:**
 1. Run `pnpm run build` to compile `src/` to `dist/`.
 2. Confirm `dist/mcp/server.js` exists.
-3. In OpenCode Desktop's MCP settings, point the `specweft` server at the absolute path to `dist/mcp/server.js`.
-4. Confirm the server's `cwd` is the SpecWeft project root.
+3. In OpenCode Desktop's MCP settings, point the `miz` server at the absolute path to `dist/mcp/server.js`.
+4. Confirm the server's `cwd` is the MIZ project root.
 
 ## Tasks
 
@@ -106,7 +106,7 @@ corepack pnpm@9.12.0 install
 
 ### Host-native execution and isolation probe
 
-**Symptom:** The read-only isolation probe reports available Windows isolation features, but SpecWeft still runs commands directly on the host.
+**Symptom:** The read-only isolation probe reports available Windows isolation features, but MIZ still runs commands directly on the host.
 
 **Cause:** The probe is diagnostic only. The active terminal broker uses Node.js host-native process execution and does not start a Windows Sandbox, VM, restricted token, or Job Object runner.
 

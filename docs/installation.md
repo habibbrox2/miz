@@ -1,9 +1,9 @@
-# SpecWeft Installation Guide
+# MIZ Installation Guide
 
-**SpecWeft — AI Development Blueprint & Orchestration System**  
+**MIZ — AI Development Blueprint & Orchestration System**
 **Plan. Build. Verify. Deliver.**
 
-This guide covers installing and starting SpecWeft on a Windows x64 workstation.
+This guide covers installing and starting MIZ on a Windows x64 workstation.
 
 ## System requirements
 
@@ -26,15 +26,15 @@ This guide covers installing and starting SpecWeft on a Windows x64 workstation.
 
 ### 1. Clone or copy the repository
 
-SpecWeft is a local-first application. Copy the project directory to your workstation:
+MIZ is a local-first application. Copy the project directory to your workstation:
 
 ```
-xcopy /E /I "F:\Development\Tools\SpecWeft" "C:\Path\To\SpecWeft"
+xcopy /E /I "F:\Development\Tools\MIZ" "C:\Path\To\MIZ"
 ```
 
 ### 2. Install dependencies
 
-SpecWeft uses pnpm via corepack (no global pnpm install required):
+MIZ uses pnpm via corepack (no global pnpm install required):
 
 ```powershell
 # Enable corepack (one-time, may require elevation)
@@ -80,7 +80,7 @@ This runs `tsx src/core/orchestrator.ts` — the composition root. It initialize
 
 ## Optional: OpenCode Desktop MCP integration
 
-SpecWeft exposes an MCP server so you can manage tasks through OpenCode Desktop.
+MIZ exposes an MCP server so you can manage tasks through OpenCode Desktop.
 
 ### Build the MCP server
 
@@ -95,10 +95,10 @@ Add a local stdio MCP server entry pointing at the built server:
 ```json
 {
   "mcpServers": {
-    "specweft": {
+    "miz": {
       "command": "node",
-      "args": ["C:\\Path\\To\\SpecWeft\\dist\\mcp\\server.js"],
-      "cwd": "C:\\Path\\To\\SpecWeft"
+      "args": ["C:\\Path\\To\\MIZ\\dist\\mcp\\server.js"],
+      "cwd": "C:\\Path\\To\\MIZ"
     }
   }
 }
@@ -106,21 +106,21 @@ Add a local stdio MCP server entry pointing at the built server:
 
 The exposed tools are:
 
-- `specweft.create_task`
-- `specweft.get_task`
-- `specweft.list_tasks`
-- `specweft.cancel_task`
-- `specweft.list_approvals`
-- `specweft.decide_approval`
-- `specweft.probe_isolation`
-- `specweft.git.status` (read-only)
-- `specweft.git.diff` (read-only)
-- `specweft.git.log` (read-only)
-- `specweft.git.branch` (read-only)
-- `specweft.git.request_commit` (approval-gated)
-- `specweft.git.request_push` (approval-gated)
-- `specweft.git.request_merge` (approval-gated)
-- `specweft.git.execute` (approval-gated; consumes nonce)
+- `miz.create_task`
+- `miz.get_task`
+- `miz.list_tasks`
+- `miz.cancel_task`
+- `miz.list_approvals`
+- `miz.decide_approval`
+- `miz.probe_isolation`
+- `miz.git.status` (read-only)
+- `miz.git.diff` (read-only)
+- `miz.git.log` (read-only)
+- `miz.git.branch` (read-only)
+- `miz.git.request_commit` (approval-gated)
+- `miz.git.request_push` (approval-gated)
+- `miz.git.request_merge` (approval-gated)
+- `miz.git.execute` (approval-gated; consumes nonce)
 
 ## Optional: Local approval dashboard
 
@@ -136,27 +136,27 @@ The dashboard binds to `127.0.0.1` only and is never exposed to the public netwo
 
 ## Runtime directories
 
-SpecWeft creates runtime artifacts under `runtime/` (relative to the project root):
+MIZ creates runtime artifacts under `runtime/` (relative to the project root):
 
 - `runtime/tasks/<task-id>/` — per-task workspaces (input, workspace, output, approvals, logs, evidence, review)
 - `runtime/quarantine/` — rejected or suspicious artifacts
 
 These are git-ignored and local-only.
 
-## What is NOT installed by SpecWeft
+## What is NOT installed by MIZ
 
-Per the SpecWeft security model (§15 and `policies/usage-limits.md`):
+Per the MIZ security model (§15 and `policies/usage-limits.md`):
 
-- SpecWeft does **not** install, upgrade, or repair OpenCode, Codex CLI, or Claude Code CLI.
-- SpecWeft does **not** modify global CLI configuration, PATH, or the Codex shim.
-- SpecWeft does **not** enable Windows Sandbox, Hyper-V, Virtual Machine Platform, or Windows Hypervisor Platform.
-- SpecWeft does **not** create accounts, change ACLs, or modify firewall rules.
+- MIZ does **not** install, upgrade, or repair OpenCode, Codex CLI, or Claude Code CLI.
+- MIZ does **not** modify global CLI configuration, PATH, or the Codex shim.
+- MIZ does **not** enable Windows Sandbox, Hyper-V, Virtual Machine Platform, or Windows Hypervisor Platform.
+- MIZ does **not** create accounts, change ACLs, or modify firewall rules.
 
 Install those tools separately using their official vendor channels if you want to use the optional Codex Planner or Claude Reviewer adapters.
 
 ## Uninstall
 
-SpecWeft is a directory copy. To uninstall, delete the project directory. Optionally delete `runtime/` to remove task workspaces.
+MIZ is a directory copy. To uninstall, delete the project directory. Optionally delete `runtime/` to remove task workspaces.
 
 ## Support
 

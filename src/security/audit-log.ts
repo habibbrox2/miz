@@ -1,5 +1,5 @@
 /**
- * Made in Zinjira audit log.
+ * MIZ audit log.
  *
  * Metadata-only audit records per docs/specifications/approval-protocol.md §57:
  * Record approval ID, task/project/agent IDs, operation class, canonical target

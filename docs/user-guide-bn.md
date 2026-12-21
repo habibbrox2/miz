@@ -28,28 +28,28 @@
 
 | টুল | বর্ণনা | অনুমোদন প্রয়োজন |
 |---|---|---|
-| `specweft.create_task` | একটি প্রজেক্টে নতুন টাস্ক তৈরি করুন | না |
-| `specweft.get_task` | টাস্কের স্টেটাস দেখুন | না |
-| `specweft.list_tasks` | স্টেটাস/প্রজেক্ট দিয়ে টাস্ক তালিকা দেখুন | না |
-| `specweft.cancel_task` | চলমান/অপেক্ষিত টাস্ক বাতিল করুন | না |
-| `specweft.list_approvals` | অপেক্ষাশীল অনুমোদন তালিকা দেখুন | না |
-| `specweft.decide_approval` | অনুমোদন বা অস্বীকার করুন | না (সিদ্ধান্ত নিজেই) |
-| `specweft.probe_isolation` | উইন্ডোজ izolেশন ক্ষমতা পরীক্ষা (শুধু পড়া) | না |
-| `specweft.git.status` | ワーキング ট্রি স্ট্যাটাস (শুধু পড়া) | না |
-| `specweft.git.diff` | ワーキング ট্রি ডিফ (শুধু পড়া) | না |
-| `specweft.git.log` | কমিট লগ (শুধু পড়া) | না |
-| `specweft.git.branch` | برانچ তালিকা (শুধু পড়া) | না |
-| `specweft.git.request_commit` | কমিটের জন্য অনুমোদন অনুরোধ করুন | হ্যাঁ |
-| `specweft.git.request_push` | পুশের জন্য অনুমোদন অনুরোধ করুন | হ্যাঁ |
-| `specweft.git.request_merge` | মার্জের জন্য অনুমোদন অনুরোধ করুন | হ্যাঁ |
-| `specweft.git.execute` | অনুমোদিত গিট অপারেশন চালান (নন্স ব্যবহার করে) | হ্যাঁ (নন্স ভ مرگ করে) |
+| `miz.create_task` | একটি প্রজেক্টে নতুন টাস্ক তৈরি করুন | না |
+| `miz.get_task` | টাস্কের স্টেটাস দেখুন | না |
+| `miz.list_tasks` | স্টেটাস/প্রজেক্ট দিয়ে টাস্ক তালিকা দেখুন | না |
+| `miz.cancel_task` | চলমান/অপেক্ষিত টাস্ক বাতিল করুন | না |
+| `miz.list_approvals` | অপেক্ষাশীল অনুমোদন তালিকা দেখুন | না |
+| `miz.decide_approval` | অনুমোদন বা অস্বীকার করুন | না (সিদ্ধান্ত নিজেই) |
+| `miz.probe_isolation` | উইন্ডোজ izolেশন ক্ষমতা পরীক্ষা (শুধু পড়া) | না |
+| `miz.git.status` | ワーキング ট্রি স্ট্যাটাস (শুধু পড়া) | না |
+| `miz.git.diff` | ワーキング ট্রি ডিফ (শুধু পড়া) | না |
+| `miz.git.log` | কমিট লগ (শুধু পড়া) | না |
+| `miz.git.branch` | برانچ তালিকা (শুধু পড়া) | না |
+| `miz.git.request_commit` | কমিটের জন্য অনুমোদন অনুরোধ করুন | হ্যাঁ |
+| `miz.git.request_push` | পুশের জন্য অনুমোদন অনুরোধ করুন | হ্যাঁ |
+| `miz.git.request_merge` | মার্জের জন্য অনুমোদন অনুরোধ করুন | হ্যাঁ |
+| `miz.git.execute` | অনুমোদিত গিট অপারেশন চালান (নন্স ব্যবহার করে) | হ্যাঁ (নন্স ভ مرگ করে) |
 
 ## টাস্ক তৈরি
 
 এমসিপি পাশে:
 
 ```json
-specweft.create_task({
+miz.create_task({
   "projectId": "my-project",
   "title": "ইউজার এক্সপোর্ট ফিচার যোগ করা",
   "description": "ইউজার টেবিলের জন্য সিএসভি এক্সপোর্ট বাস্তবায়ন করুন",
@@ -63,7 +63,7 @@ specweft.create_task({
 ## টাস্কের স্টেটাস দেখুন
 
 ```json
-specweft.get_task({ "taskId": "<taskId>" })
+miz.get_task({ "taskId": "<taskId>" })
 ```
 
 এটি টাস্কের বর্তমান স্টেটস ফিরিয়ে দেয় (`CREATED`, `ANALYZING`, `BLUEPRINT_PENDING`, `BLUEPRINT_APPROVED`, `WORKSPACE_READY`, `IMPLEMENTING`, `VERIFYING`, `REVIEW_PENDING`, `COMPLETED`, `FAILED`, `CANCELLED`)।
@@ -71,7 +71,7 @@ specweft.get_task({ "taskId": "<taskId>" })
 ## টাস্ক তালিকা দেখুন
 
 ```json
-specweft.list_tasks({ "status": "CREATED" })
+miz.list_tasks({ "status": "CREATED" })
 ```
 
 વikalpelিকভাবে `status` এবং/অথবা `projectId` দিয়ে ফিল্টার করতে পারেন।
@@ -95,8 +95,8 @@ specweft.list_tasks({ "status": "CREATED" })
 ### এমসিপি সিদ্ধান্ত (ওপেনকোড ডেকটপ)
 
 ```json
-specweft.list_approvals({ "taskId": "<taskId>" })
-specweft.decide_approval({
+miz.list_approvals({ "taskId": "<taskId>" })
+miz.decide_approval({
   "approvalId": "<approvalId>",
   "decision": "approved",   // বা "denied"
   "decidedBy": "আপনার নাম"
@@ -134,7 +134,7 @@ node dist/src/dashboard/server.js
 বর্তমান execution mode এবং ঐচ্ছিক host capability-এর তথ্য দেখতে:
 
 ```json
-specweft.probe_isolation({})
+miz.probe_isolation({})
 ```
 
 এটি read-only; কোনো Sandbox, VM বা Job Object runner চালু করে না। Host-native mode-এ agent ও command আপনার বর্তমান Windows user permission নিয়েই চলে। অন্য OS capability-গুলো শুধু informational; এগুলো agent-কে isolate করে না।
@@ -146,7 +146,7 @@ specweft.probe_isolation({})
 ## বাতিলকরণ
 
 ```json
-specweft.cancel_task({ "taskId": "<taskId>", "reason": "ইউজার বাতিল করলেন" })
+miz.cancel_task({ "taskId": "<taskId>", "reason": "ইউজার বাতিল করলেন" })
 ```
 
 অধিকাংশ অ-টার্মিনাল স্টেট থেকে বৈধ। টার্মিনাল স্টেট (`COMPLETED`, `FAILED`, `CANCELLED`) বাতিল করা যায় না।
@@ -164,7 +164,7 @@ specweft.cancel_task({ "taskId": "<taskId>", "reason": "ইউজার বা�
 
 ## শুরু করার আগে
 
-১. রিপোজিটরি কপি করুন: `xcopy /E /I "F:\Development\Tools\SpecWeft" "C:\Path\To\SpecWeft"`
+১. রিপোজিটরি কপি করুন: `xcopy /E /I "F:\Development\Tools\MIZ" "C:\Path\To\MIZ"`
 ২. ডিপেন্ডেন্সি ইনস্টল করুন: `pnpm install` (কোরপ্যাকের মাধ্যমে, গ্লোবাল পিএনপি ইনস্টল ছাড়া)
 ৩. বিল্ড করুন: `pnpm run build`
 ৪. টেস্ট চালান: `pnpm test` (সব টেস্ট পাস হতে হবে)

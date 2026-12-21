@@ -13,10 +13,10 @@ Run approved commands directly on the user's workstation without provisioning or
 - Commands are launched by Node.js `child_process.spawn()`.
 - Executable and arguments remain separate array values; `shell: false` is mandatory.
 - The working directory is passed directly to the child process.
-- The child runs as the same Windows/macOS/Linux user that runs SpecWeft.
+- The child runs as the same Windows/macOS/Linux user that runs MIZ.
 - The child receives a minimal environment containing OS runtime variables and explicitly allowlisted variables.
 - Stdout and stderr are captured with independent byte limits.
-- A timeout terminates the process; on Windows SpecWeft invokes `taskkill /T /F` to request termination of the process tree.
+- A timeout terminates the process; on Windows MIZ invokes `taskkill /T /F` to request termination of the process tree.
 - The broker revalidates policy and consumes a single-use approval before launch.
 
 ## Security model and limitations
@@ -32,7 +32,7 @@ Therefore:
 - Use host-native execution only with agents, projects, dependencies, and instructions that you trust.
 - Do not run untrusted repositories, untrusted skills, or untrusted MCP servers with write/terminal capabilities.
 - Keep backups and use Git commits before substantial agent work.
-- Do not run OpenCode, Codex, Claude, or SpecWeft elevated as Administrator unless the task genuinely requires it.
+- Do not run OpenCode, Codex, Claude, or MIZ elevated as Administrator unless the task genuinely requires it.
 - Keep secrets and unrelated sensitive directories out of the project context.
 - Review diffs and command proposals; do not assume approval prompts are a complete security barrier.
 - Use a separate standard OS account or a real OS isolation technology if strong containment is required.

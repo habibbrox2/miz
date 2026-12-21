@@ -1,5 +1,5 @@
 /**
- * Made in Zinjira approval manager.
+ * MIZ approval manager.
  *
  * Approval request lifecycle per docs/specifications/complete-mvp-implementation-master-instruction.md §6.F (§286-299)
  * and §7.C (§376-390):
