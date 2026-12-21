@@ -8,7 +8,7 @@ See [Host-Native Execution Mode](host-native-execution.md) for the active design
 
 ## Legacy implementation
 
-The repository may retain the previous `src/security/windows-boundary.ts` and `src/security/win-job-runner/SpecWeftSandboxRunner.cs` source for reference and rollback. They are not imported by the active terminal approval broker and are not required to build or run the host-native command path.
+The repository may retain the previous `src/security/windows-boundary.ts` and `src/security/win-job-runner/MadeInZinjiraSandboxRunner.cs` source for reference and rollback. They are not imported by the active terminal approval broker and are not required to build or run the host-native command path.
 
 The read-only isolation probe is diagnostic only. It does not enable Windows features, change BIOS settings, create accounts, modify ACLs, or launch the legacy runner.
 

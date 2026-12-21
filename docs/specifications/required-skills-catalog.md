@@ -6,35 +6,35 @@
 This catalog defines reusable specialist instructions required to build and verify the SpecWeft MVP. Each skill lives at `skills/<skill-name>/SKILL.md`.
 
 ## Core engineering
-- [specweft-architecture](../../skills/specweft-architecture/SKILL.md) — architecture, module boundaries, trust boundaries and ADRs.
-- [specweft-blueprint-engine](../../skills/specweft-blueprint-engine/SKILL.md) — structured blueprint generation and validation.
-- [specweft-task-orchestrator](../../skills/specweft-task-orchestrator/SKILL.md) — task lifecycle, state machine, cancellation and recovery.
-- [specweft-agent-adapters](../../skills/specweft-agent-adapters/SKILL.md) — OpenCode, optional Codex Planner and Claude Reviewer adapters.
-- [specweft-workspace-manager](../../skills/specweft-workspace-manager/SKILL.md) — task-scoped workspace and artifact lifecycle.
-- [specweft-policy-engine](../../skills/specweft-policy-engine/SKILL.md) — default-deny policy evaluation.
+- [made-in-zinjira-architecture](../../skills/made-in-zinjira-architecture/SKILL.md) — architecture, module boundaries, trust boundaries and ADRs.
+- [made-in-zinjira-blueprint-engine](../../skills/made-in-zinjira-blueprint-engine/SKILL.md) — structured blueprint generation and validation.
+- [made-in-zinjira-task-orchestrator](../../skills/made-in-zinjira-task-orchestrator/SKILL.md) — task lifecycle, state machine, cancellation and recovery.
+- [made-in-zinjira-agent-adapters](../../skills/made-in-zinjira-agent-adapters/SKILL.md) — OpenCode, optional Codex Planner and Claude Reviewer adapters.
+- [made-in-zinjira-workspace-manager](../../skills/made-in-zinjira-workspace-manager/SKILL.md) — task-scoped workspace and artifact lifecycle.
+- [made-in-zinjira-policy-engine](../../skills/made-in-zinjira-policy-engine/SKILL.md) — default-deny policy evaluation.
 
 ## Security engineering
 - [windows-security-engineering](../../skills/windows-security-engineering/SKILL.md) — Windows-native controls and isolation feasibility.
-- [specweft-file-approval](../../skills/specweft-file-approval/SKILL.md) — exact file-operation approval and trusted promotion.
-- [specweft-terminal-approval](../../skills/specweft-terminal-approval/SKILL.md) — exact command approval and broker execution.
+- [made-in-zinjira-file-approval](../../skills/made-in-zinjira-file-approval/SKILL.md) — exact file-operation approval and trusted promotion.
+- [made-in-zinjira-terminal-approval](../../skills/made-in-zinjira-terminal-approval/SKILL.md) — exact command approval and broker execution.
 - [secure-process-supervision](../../skills/secure-process-supervision/SKILL.md) — process tree, timeout, cancellation and resource control.
 - [secure-path-validation](../../skills/secure-path-validation/SKILL.md) — Windows canonical path and reparse-point validation.
-- [specweft-audit-logging](../../skills/specweft-audit-logging/SKILL.md) — privacy-preserving audit events.
+- [made-in-zinjira-audit-logging](../../skills/made-in-zinjira-audit-logging/SKILL.md) — privacy-preserving audit events.
 
 ## Testing and verification
-- [specweft-unit-testing](../../skills/specweft-unit-testing/SKILL.md) — deterministic module tests.
-- [specweft-security-testing](../../skills/specweft-security-testing/SKILL.md) — threat-driven adversarial tests.
-- [specweft-e2e-testing](../../skills/specweft-e2e-testing/SKILL.md) — complete workflow tests.
+- [made-in-zinjira-unit-testing](../../skills/made-in-zinjira-unit-testing/SKILL.md) — deterministic module tests.
+- [made-in-zinjira-security-testing](../../skills/made-in-zinjira-security-testing/SKILL.md) — threat-driven adversarial tests.
+- [made-in-zinjira-e2e-testing](../../skills/made-in-zinjira-e2e-testing/SKILL.md) — complete workflow tests.
 - [windows-compatibility-testing](../../skills/windows-compatibility-testing/SKILL.md) — actual Windows compatibility validation.
-- [specweft-verification-engine](../../skills/specweft-verification-engine/SKILL.md) — approved quality-gate orchestration.
-- [specweft-diff-review](../../skills/specweft-diff-review/SKILL.md) — optional, bounded Git diff review.
+- [made-in-zinjira-verification-engine](../../skills/made-in-zinjira-verification-engine/SKILL.md) — approved quality-gate orchestration.
+- [made-in-zinjira-diff-review](../../skills/made-in-zinjira-diff-review/SKILL.md) — optional, bounded Git diff review.
 
 ## UI and delivery
-- [specweft-control-center-ui](../../skills/specweft-control-center-ui/SKILL.md) — OpenCode-centered control experience.
-- [specweft-approval-ui](../../skills/specweft-approval-ui/SKILL.md) — explicit approval interaction.
-- [specweft-brand-system](../../skills/specweft-brand-system/SKILL.md) — existing SpecWeft visual identity.
-- [specweft-packaging](../../skills/specweft-packaging/SKILL.md) — local Windows packaging and startup.
-- [specweft-release-engineering](../../skills/specweft-release-engineering/SKILL.md) — release readiness and artifact integrity.
+- [made-in-zinjira-control-center-ui](../../skills/made-in-zinjira-control-center-ui/SKILL.md) — OpenCode-centered control experience.
+- [made-in-zinjira-approval-ui](../../skills/made-in-zinjira-approval-ui/SKILL.md) — explicit approval interaction.
+- [made-in-zinjira-brand-system](../../skills/made-in-zinjira-brand-system/SKILL.md) — existing SpecWeft visual identity.
+- [made-in-zinjira-packaging](../../skills/made-in-zinjira-packaging/SKILL.md) — local Windows packaging and startup.
+- [made-in-zinjira-release-engineering](../../skills/made-in-zinjira-release-engineering/SKILL.md) — release readiness and artifact integrity.
 
 ## Governance and activation
 - These are project-owned instruction files, not separately installed ChatGPT plugins.

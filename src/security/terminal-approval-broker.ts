@@ -1,5 +1,5 @@
 /**
- * SpecWeft terminal approval broker.
+ * Made in Zinjira terminal approval broker.
  *
  * Validates and records an exact command proposal, requires a single-use human
  * approval, then runs the command directly on the host under the current user's

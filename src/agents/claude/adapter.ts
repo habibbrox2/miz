@@ -1,5 +1,5 @@
 /**
- * SpecWeft Claude Code CLI agent adapter.
+ * Made in Zinjira Claude Code CLI agent adapter.
  *
  * Adapts the Anthropic Claude Code CLI (`claude`) to the AgentAdapter contract.
  * Claude is an optional diff-only Reviewer: receives only the task Git diff
@@ -72,7 +72,10 @@ export class ClaudeAdapter implements AgentAdapter {
 
   constructor(options: ClaudeAdapterOptions = {}) {
     this.executablePath =
-      options.executablePath ?? process.env.SPECWEFT_CLAUDE_PATH ?? "claude";
+      options.executablePath ??
+      process.env.MADE_IN_ZINJIRA_CLAUDE_PATH ??
+      process.env.SPECWEFT_CLAUDE_PATH ?? // Legacy alias
+      "claude";
   }
 
   async detect(): Promise<boolean> {
@@ -116,9 +119,13 @@ export class ClaudeAdapter implements AgentAdapter {
       env: {
         ...process.env,
         ...Object.fromEntries(input.environment ?? []),
+        MADE_IN_ZINJIRA_TASK_ID: input.session.taskId,
+        MADE_IN_ZINJIRA_AGENT_SESSION_ID: input.session.id,
+        // Signal reviewer-only mode: diff review, no edits.
+        MADE_IN_ZINJIRA_AGENT_ROLE: "reviewer",
+        // Legacy aliases kept for existing hooks and integrations.
         SPECWEFT_TASK_ID: input.session.taskId,
         SPECWEFT_AGENT_SESSION_ID: input.session.id,
-        // Signal reviewer-only mode: diff review, no edits.
         SPECWEFT_AGENT_ROLE: "reviewer",
       },
       stdio: ["pipe", "pipe", "pipe"],

@@ -1,5 +1,5 @@
 /**
- * SpecWeft shared task workspace manager.
+ * Made in Zinjira shared task workspace manager.
  *
  * Implements per-task isolated workspaces under runtime/tasks/<task-id>/ per
  * docs/specifications/complete-mvp-implementation-master-instruction.md §6.E

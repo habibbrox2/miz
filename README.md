@@ -1,6 +1,12 @@
-# SpecWeft
+# SpecWeft (Made in Zinjira)
 
 **AI Development Blueprint & Orchestration System**
+
+Official brand: **MIZ Bangladesh Labs** — Built in Bangladesh. Open to the World.
+
+Founder: Hr Habib (https://github.com/habibbrox2)
+
+Mission: Make intelligent software engineering accessible through open-source tools, autonomous AI agents, reusable engineering systems, and collaborative innovation.
 
 > Plan. Build. Verify. Deliver.
 
@@ -54,6 +60,8 @@ SpecWeft is a local-first, free-first development control system that turns soft
 18. [Test report](docs/test-report.md)
 19. [Release notes](docs/release-notes.md)
 20. [Known limitations](docs/known-limitations.md)
+21. [Publishing guide](docs/publishing.md)
+22. [GitHub Pages deployment guide](docs/github-pages-deployment.md)
 
 ## Intro agent short prompt
 
@@ -61,17 +69,17 @@ Use these concise prompts to interact with SpecWeft agents:
 
 **OpenCode implementation** (primary):
 ```
-/specweft implement <task description>
+/made-in-zinjira implement <task description>
 ```
 
 **Codex planner** (one-shot, spec only):
 ```
-/specweft plan <task description>
+/made-in-zinjira plan <task description>
 ```
 
 **Claude reviewer** (optional, diff-only):
 ```
-/specweft review <task ID>
+/made-in-zinjira review <task ID>
 ```
 
 Follow AGENTS.md for role rules, planner limits, and approval requirements.

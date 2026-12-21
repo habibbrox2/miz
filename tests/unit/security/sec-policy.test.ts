@@ -1,5 +1,5 @@
 /**
- * SpecWeft security tests — verifiable SEC cases (policy + approval level).
+ * Made in Zinjira security tests — verifiable SEC cases (policy + approval level).
  *
  * Per docs/specifications/security-test-plan.md, negative tests requiring OS-level
  * enforcement (symlink escape, process-tree cancellation, network deny, ACL denial)

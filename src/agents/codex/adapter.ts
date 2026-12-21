@@ -1,5 +1,5 @@
 /**
- * SpecWeft Codex CLI agent adapter.
+ * Made in Zinjira Codex CLI agent adapter.
  *
  * Adapts the OpenAI Codex CLI (`codex`) to the AgentAdapter contract.
  * Codex is an optional one-shot Planner: specification only, no file edits,
@@ -68,7 +68,10 @@ export class CodexAdapter implements AgentAdapter {
 
   constructor(options: CodexAdapterOptions = {}) {
     this.executablePath =
-      options.executablePath ?? process.env.SPECWEFT_CODEX_PATH ?? "codex";
+      options.executablePath ??
+      process.env.MADE_IN_ZINJIRA_CODEX_PATH ??
+      process.env.SPECWEFT_CODEX_PATH ?? // Legacy alias
+      "codex";
   }
 
   async detect(): Promise<boolean> {
@@ -111,9 +114,13 @@ export class CodexAdapter implements AgentAdapter {
       env: {
         ...process.env,
         ...Object.fromEntries(input.environment ?? []),
+        MADE_IN_ZINJIRA_TASK_ID: input.session.taskId,
+        MADE_IN_ZINJIRA_AGENT_SESSION_ID: input.session.id,
+        // Signal planner-only mode: specification output, no edits.
+        MADE_IN_ZINJIRA_AGENT_ROLE: "planner",
+        // Legacy aliases kept for existing hooks and integrations.
         SPECWEFT_TASK_ID: input.session.taskId,
         SPECWEFT_AGENT_SESSION_ID: input.session.id,
-        // Signal planner-only mode: specification output, no edits.
         SPECWEFT_AGENT_ROLE: "planner",
       },
       stdio: ["pipe", "pipe", "pipe"],

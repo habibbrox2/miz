@@ -1,5 +1,5 @@
 /**
- * SpecWeft agent adapter base contract.
+ * Made in Zinjira agent adapter base contract.
  *
  * Per docs/specifications/complete-mvp-implementation-master-instruction.md §6.D:
  * separate adapters for OpenCode, Codex CLI, Claude Code CLI. Do not assume all
@@ -31,7 +31,7 @@ export interface AgentStartInput {
 }
 
 export interface AgentResult {
-  /** SpecWeft session ID used for process tracking. */
+  /** Made in Zinjira session ID used for process tracking. */
   readonly sessionId: string;
   /** Native CLI session/thread ID, when the adapter can identify it. */
   readonly nativeSessionId?: string;

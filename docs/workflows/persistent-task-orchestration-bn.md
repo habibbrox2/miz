@@ -42,13 +42,13 @@ Task A চলার সময় নতুন Task B, C দিলে সেগু�
 
 ## Model বা provider পরিবর্তন
 
-OpenCode-এর context hook active task চলাকালে provider/model পরিবর্তন শনাক্ত করলে SpecWeft checkpoint সংরক্ষণ করে `switch-pending` করবে এবং project lease ধরে রাখবে। Replacement model checkpoint ও বর্তমান Git diff যাচাই করে সঠিক SHA-256 hash দিয়ে `specweft.queue.resume_ack` না করা পর্যন্ত write/terminal tool বন্ধ থাকবে।
+OpenCode-এর context hook active task চলাকালে provider/model পরিবর্তন শনাক্ত করলে SpecWeft checkpoint সংরক্ষণ করে `switch-pending` করবে এবং project lease ধরে রাখবে। Replacement model checkpoint ও বর্তমান Git diff যাচাই করে সঠিক SHA-256 hash দিয়ে `made-in-zinjira.queue.resume_ack` না করা পর্যন্ত write/terminal tool বন্ধ থাকবে।
 
 যাচাইয়ের ধাপ:
 
 1. Checkpoint ও বর্তমান Git diff পড়ুন।
 2. সম্পন্ন ধাপ, বাকি ধাপ, পরিবর্তিত file, test result এবং পরবর্তী নির্দিষ্ট action যাচাই করুন।
-3. Checkpoint-এর exact SHA-256 hash দিয়ে `specweft.queue.resume_ack` কল করুন।
+3. Checkpoint-এর exact SHA-256 hash দিয়ে `made-in-zinjira.queue.resume_ack` কল করুন।
 
 এই guard এড়াতে orchestration state file মুছবেন বা হাতে পরিবর্তন করবেন না।
 

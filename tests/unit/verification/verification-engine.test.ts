@@ -1,5 +1,5 @@
 /**
- * Unit tests for the SpecWeft verification engine.
+ * Unit tests for the Made in Zinjira verification engine.
  *
  * Covers pass/fail/error status, non-zero exit code = failure (no false positives),
  * and suite aggregation.

@@ -1,0 +1,55 @@
+{
+  "brand": {
+    "name": "MIZ Bangladesh Labs",
+    "tagline": "Built in Bangladesh. Open to the World.",
+    "flagship": "Made in Zinjira",
+    "legacy": "SpecWeft"
+  },
+  "color": {
+    "green": {
+      "900": "#004D39",
+      "700": "#006A4E",
+      "500": "#008C63",
+      "300": "#33A683"
+    },
+    "red": {
+      "600": "#F42A41",
+      "400": "#F75C6F"
+    },
+    "slate": {
+      "950": "#0F172A",
+      "900": "#1E293B",
+      "700": "#334155",
+      "500": "#64748B",
+      "300": "#CBD5E1",
+      "100": "#F1F5F9"
+    },
+    "surface": {
+      "dark": "#0F172A",
+      "light": "#FFFFFF"
+    }
+  },
+  "typography": {
+    "family": "Inter, system-ui, -apple-system, Segoe UI, sans-serif",
+    "weight": {
+      "regular": 400,
+      "medium": 500,
+      "semibold": 600,
+      "bold": 700,
+      "extrabold": 800
+    }
+  },
+  "radius": {
+    "sm": "6px",
+    "md": "12px",
+    "lg": "18px",
+    "xl": "24px"
+  },
+  "spacing": {
+    "xs": "4px",
+    "sm": "8px",
+    "md": "16px",
+    "lg": "24px",
+    "xl": "32px"
+  }
+}

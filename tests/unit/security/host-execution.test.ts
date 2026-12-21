@@ -76,16 +76,16 @@ describe("host-native execution", () => {
   });
 
   it("builds a minimal environment and passes only allowlisted custom keys", () => {
-    const env = buildHostExecutionEnv(["SPECWEFT_TEST_ALLOWED"], {
+    const env = buildHostExecutionEnv(["MADE_IN_ZINJIRA_TEST_ALLOWED"], {
       PATH: "test-path",
       SYSTEMROOT: "test-root",
       SECRET_SHOULD_NOT_PASS: "secret",
-      SPECWEFT_TEST_ALLOWED: "yes",
+      MADE_IN_ZINJIRA_TEST_ALLOWED: "yes",
     });
 
     expect(env.PATH).toBe("test-path");
     expect(env.SYSTEMROOT).toBe("test-root");
-    expect(env.SPECWEFT_TEST_ALLOWED).toBe("yes");
+    expect(env.MADE_IN_ZINJIRA_TEST_ALLOWED).toBe("yes");
     expect(env.SECRET_SHOULD_NOT_PASS).toBeUndefined();
   });
 });

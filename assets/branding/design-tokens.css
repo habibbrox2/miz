@@ -1,0 +1,19 @@
+:root {
+  --miz-green-900: #004D39;
+  --miz-green-700: #006A4E;
+  --miz-green-500: #008C63;
+  --miz-green-300: #33A683;
+  --miz-red-600: #F42A41;
+  --miz-red-400: #F75C6F;
+  --miz-slate-950: #0F172A;
+  --miz-slate-900: #1E293B;
+  --miz-slate-700: #334155;
+  --miz-slate-500: #64748B;
+  --miz-slate-300: #CBD5E1;
+  --miz-slate-100: #F1F5F9;
+  --miz-font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --miz-radius-sm: 6px;
+  --miz-radius-md: 12px;
+  --miz-radius-lg: 18px;
+  --miz-radius-xl: 24px;
+}

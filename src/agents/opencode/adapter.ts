@@ -1,5 +1,5 @@
 /**
- * SpecWeft OpenCode agent adapter.
+ * Made in Zinjira OpenCode agent adapter.
  *
  * Adapts the OpenCode CLI (opencode-cli) to the AgentAdapter contract.
  * Uses argument arrays (never shell concatenation), captures exit code /
@@ -90,7 +90,10 @@ export class OpenCodeAdapter implements AgentAdapter {
 
   constructor(options: OpenCodeAdapterOptions = {}) {
     this.executablePath =
-      options.executablePath ?? process.env.SPECWEFT_OPENCODE_PATH ?? resolveDefaultOpenCodeExecutable();
+      options.executablePath ??
+      process.env.MADE_IN_ZINJIRA_OPENCODE_PATH ??
+      process.env.SPECWEFT_OPENCODE_PATH ?? // Legacy alias
+      resolveDefaultOpenCodeExecutable();
   }
 
   async detect(): Promise<boolean> {
@@ -136,6 +139,9 @@ export class OpenCodeAdapter implements AgentAdapter {
       env: {
         ...process.env,
         ...Object.fromEntries(input.environment ?? []),
+        MADE_IN_ZINJIRA_TASK_ID: input.session.taskId,
+        MADE_IN_ZINJIRA_AGENT_SESSION_ID: input.session.id,
+        // Legacy aliases kept for existing hooks and integrations.
         SPECWEFT_TASK_ID: input.session.taskId,
         SPECWEFT_AGENT_SESSION_ID: input.session.id,
       },

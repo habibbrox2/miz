@@ -1,5 +1,5 @@
 /**
- * Unit tests for the SpecWeft Git service.
+ * Unit tests for the Made in Zinjira Git service.
  *
  * Covers detect, version, run (status/diff/log), cancellation, read-only vs
  * approval-required operation classification.

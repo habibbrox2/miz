@@ -4,12 +4,12 @@ import os from "node:os";
 import path from "node:path";
 
 vi.mock("@opencode/plugin", () => ({ Plugin: { define: (value: unknown) => value } }));
-import plugin from "../../.opencode/plugins/specweft-task-orchestration.js";
+import plugin from "../../.opencode/plugins/made-in-zinjira-task-orchestration.js";
 import { TaskOrchestrationStore, defaultOrchestrationStatePath } from "../../src/core/task-orchestration-store.js";
 
 const roots: string[] = [];
 function harness() {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), "specweft-opencode-hook-"));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "made-in-zinjira-opencode-hook-"));
   roots.push(root);
   vi.stubEnv("LOCALAPPDATA", root);
   const hooks = new Map<string, (event: any) => Promise<void> | void>();
@@ -51,7 +51,7 @@ const context = (model = { providerID: "openai", id: "model-a" }) => ({
   tools: {
     write: { description: "write", input: {} },
     bash: { description: "terminal", input: {} },
-    "specweft.queue.resume_ack": { description: "resume", input: {} },
+    "made-in-zinjira.queue.resume_ack": { description: "resume", input: {} },
   },
 });
 const prompt = (text: string, messageID: string) => ({
@@ -90,7 +90,7 @@ describe("OpenCode persistent orchestration hooks", () => {
       const checkpoint = await h.store.getCheckpoint(queued[0].taskId);
       expect(checkpoint?.status).toBe("switch-pending");
       expect(switched.tools.write).toBeUndefined();
-      expect(switched.tools["specweft.queue.resume_ack"]).toBeDefined();
+      expect(switched.tools["made-in-zinjira.queue.resume_ack"]).toBeDefined();
     } finally {
       await dispose();
     }
@@ -114,7 +114,7 @@ describe("OpenCode persistent orchestration hooks", () => {
       expect((await h.store.getQueueEntry(queued[0].taskId))?.status).toBe("paused");
       expect(await h.store.getLockStatus("plugin-project")).toBeUndefined();
       expect(h.ctx.session.prompt).not.toHaveBeenCalledWith({
-        sessionID: "session-a", text: `/specweft-resume ${queued[0].taskId}`,
+        sessionID: "session-a", text: `/made-in-zinjira-resume ${queued[0].taskId}`,
       });
     } finally {
       await dispose();
@@ -152,10 +152,10 @@ describe("OpenCode persistent orchestration hooks", () => {
 
       expect(await h.store.getLockStatus("plugin-project")).toBeUndefined();
       expect(h.ctx.session.prompt).toHaveBeenCalledWith({
-        sessionID: "session-b", text: `/specweft-resume ${queued[1].taskId}`,
+        sessionID: "session-b", text: `/made-in-zinjira-resume ${queued[1].taskId}`,
       });
 
-      const nextPrompt = prompt(`/specweft-resume ${queued[1].taskId}`, "resume-task-b");
+      const nextPrompt = prompt(`/made-in-zinjira-resume ${queued[1].taskId}`, "resume-task-b");
       nextPrompt.sessionID = "session-b";
       await h.hooks.get("prompt")!(nextPrompt);
       const nextContext = context();

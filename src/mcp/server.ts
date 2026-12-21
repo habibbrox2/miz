@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * SpecWeft MCP server — stdio transport for OpenCode Desktop integration.
+ * Made in Zinjira MCP server — stdio transport for OpenCode Desktop integration.
  *
  * Each stdio client gets its own process, but all processes share a durable
  * SQL metadata database and a separately locked task-orchestration state file.
@@ -11,19 +11,22 @@ import {
   ListToolsRequestSchema,
   CallToolRequestSchema,
 } from "@modelcontextprotocol/sdk/types.js";
-import { dirname, join } from "node:path";
 import { SqlPersistence } from "../core/persistence.js";
 import { EventHandler } from "../core/event-handler.js";
 import { TaskManager } from "../core/task-manager.js";
 import { GitService } from "../core/git-service.js";
-import { TaskOrchestrationStore, defaultOrchestrationStatePath } from "../core/task-orchestration-store.js";
+import {
+  TaskOrchestrationStore,
+  defaultOrchestrationStatePath,
+  defaultPersistenceDbPath,
+} from "../core/task-orchestration-store.js";
 import { ApprovalManager } from "../security/approval-manager.js";
 import { OpencodeIntegration } from "./opencode-integration.js";
 
 async function main() {
   const orchestrationStatePath = defaultOrchestrationStatePath();
   const persistence = new SqlPersistence({
-    dbPath: join(dirname(orchestrationStatePath), "specweft.db"),
+    dbPath: defaultPersistenceDbPath(orchestrationStatePath),
   });
   await persistence.init();
 
@@ -70,7 +73,7 @@ async function main() {
   });
 
   const server = new Server(
-    { name: "specweft", version: "0.2.0" },
+    { name: "made-in-zinjira", version: "0.2.0" },
     { capabilities: { tools: {} } },
   );
 
@@ -97,6 +100,6 @@ async function main() {
 }
 
 main().catch((err) => {
-  console.error("SpecWeft MCP server failed:", err);
+  console.error("Made in Zinjira MCP server failed:", err);
   process.exit(1);
 });

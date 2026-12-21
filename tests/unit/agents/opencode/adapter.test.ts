@@ -1,5 +1,5 @@
 /**
- * Unit tests for the SpecWeft OpenCode adapter.
+ * Unit tests for the Made in Zinjira OpenCode adapter.
  *
  * Covers detect, version, start/cancel/isRunning, and interface validation.
  * Uses a fake executable path so no real OpenCode CLI is required.

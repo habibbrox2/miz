@@ -1,5 +1,5 @@
 /**
- * SpecWeft event handler.
+ * Made in Zinjira event handler.
  *
  * Simple in-process event bus for task lifecycle events. Used by the orchestrator
  * to decouple state transitions from side effects (logging, notifications, UI updates).

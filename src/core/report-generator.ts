@@ -1,5 +1,5 @@
 /**
- * SpecWeft final task report generator.
+ * Made in Zinjira final task report generator.
  *
  * Generates the final implementation report required by
  * docs/specifications/complete-mvp-implementation-master-instruction.md §10 (§565-579).
@@ -24,7 +24,7 @@ export interface FinalReportInput {
 export function generateFinalReport(input: FinalReportInput): string {
   const { task } = input;
   const lines: string[] = [
-    `# SpecWeft Final Implementation Report`,
+    `# Made in Zinjira Final Implementation Report`,
     ``,
     `## 1. Task Summary`,
     `- **Task ID:** \`${task.id}\``,

@@ -1,5 +1,5 @@
 /**
- * Unit tests for the SpecWeft Codex CLI adapter.
+ * Unit tests for the Made in Zinjira Codex CLI adapter.
  *
  * Covers detect, version, start/cancel/isRunning, and interface validation.
  * Uses a fake executable path so no real Codex CLI is required.
