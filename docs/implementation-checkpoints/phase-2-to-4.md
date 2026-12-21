@@ -44,5 +44,5 @@
 
 - Run a real two-session OpenCode Desktop E2E with two concurrent sessions and two projects; verify FIFO admission, lease enforcement, model switch, crash/restart recovery, and no duplicate execution.
 - Validate Codex and Claude native resume against installed CLI versions before enabling their capability flags.
-- Review the full diff for any unowned mutation path not covered by the plugin's permission hook and SpecWeft approval brokers.
+- Review the full diff for any unowned mutation path not covered by the plugin's permission hook and MIZ approval brokers.
 - No real model execution was performed; production activation remains blocked until the live E2E gates pass.

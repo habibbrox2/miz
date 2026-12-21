@@ -1,8 +1,8 @@
-# Migration: SpecWeft to Made in Zinjira
+# Migration: SpecWeft / Made in Zinjira to MIZ
 
 ## Summary
 
-Migrate the SpecWeft project identity to Made in Zinjira under MIZ Bangladesh Labs while preserving all source code, history, and functionality.
+Migrate the legacy SpecWeft and Made in Zinjira project identities to the MIZ short name under MIZ Bangladesh Labs while preserving all source code, history, and functionality.
 
 ## Principles
 
@@ -14,21 +14,21 @@ Migrate the SpecWeft project identity to Made in Zinjira under MIZ Bangladesh La
 ## Steps
 
 1. Audit (completed).
-2. Brand assets and documentation (completed in this branch).
-3. Governance and security configuration (completed in this branch).
-4. Package identity update with backward-compatible bin alias (completed).
-5. Full code identifier rename (completed in this branch; see backward compatibility below).
-6. Repository rename to `made-in-zinjira` under `miz-bangladesh-labs` org (owner action).
+2. Brand assets and documentation (completed).
+3. Governance and security configuration (completed).
+4. Package identity update to `miz` with backward-compatible bin aliases (completed).
+5. Full code identifier rename to `miz` (completed; see backward compatibility below).
+6. Repository rename to `miz` under `miz-bangladesh-labs` org (repo renamed to `habibbrox2/miz`; org transfer is an owner action).
 7. Update remote origin after org/repo rename.
 
 ## Backward compatibility
 
-- `specweft` bin alias retained.
+- `made-in-zinjira` and `specweft` bin aliases retained.
 - Legacy environment variables still accepted and emitted: `SPECWEFT_OPENCODE_PATH`, `SPECWEFT_CODEX_PATH`, `SPECWEFT_CLAUDE_PATH`, `SPECWEFT_TASK_ID`, `SPECWEFT_AGENT_SESSION_ID`, `SPECWEFT_AGENT_ROLE`.
-- Legacy MCP tool names (`specweft.*`) remain listed and callable as aliases of `made-in-zinjira.*`.
-- Legacy session cookie `specweft_session` is still read. Logout clears both cookie names.
-- Existing state in `SpecWeft/state/orchestration.json` and `specweft.db` is reused when the new Made in Zinjira paths do not exist yet.
-- Legacy slash commands `/specweft-resume` and `/specweft-stop` still work as aliases of `/made-in-zinjira-resume` and `/made-in-zinjira-stop`.
-- Legacy native runner `SpecWeftSandboxRunner.exe` is used as a fallback when the new runner cannot be built.
+- Legacy MCP tool names (`made-in-zinjira.*`, `specweft.*`) remain listed and callable as aliases of `miz.*`.
+- Legacy session cookies `made-in-zinjira_session` and `specweft_session` are still read. Logout clears all cookie names.
+- Existing state in `made-in-zinjira/`, `SpecWeft/`, `made-in-zinjira.db`, and `specweft.db` is reused when the new `miz` paths do not exist yet.
+- Legacy slash commands `/made-in-zinjira-resume`, `/made-in-zinjira-stop`, `/specweft-resume`, and `/specweft-stop` still work as aliases of `/miz-resume` and `/miz-stop`.
+- Legacy native runners `MadeInZinjiraSandboxRunner.exe` and `SpecWeftSandboxRunner.exe` are used as fallbacks when the new runner cannot be built.
 - Existing config keys remain supported.
 - Legacy identity documented.

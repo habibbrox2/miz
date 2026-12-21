@@ -7,8 +7,8 @@
 - **Origin:** Bangladesh
 - **Audience:** Global Developer Community
 - **Tagline:** Built in Bangladesh. Open to the World.
-- **Flagship project:** Made in Zinjira
-- **Legacy project identity:** SpecWeft
+- **Flagship project:** MIZ (short name) — formerly Made in Zinjira
+- **Legacy project identities:** Made in Zinjira, SpecWeft
 
 MIZ Bangladesh Labs is the single official product brand. Do not introduce competing umbrella brands, subsidiaries, or unrelated identities.
 
@@ -42,4 +42,4 @@ MIZ Bangladesh Labs is the single official product brand. Do not introduce compe
 
 ## Legacy identity
 
-SpecWeft remains the legacy project identity. Made in Zinjira is the flagship project under MIZ Bangladesh Labs. Existing configurations using the `specweft` name remain supported for backward compatibility.
+MIZ is the flagship project short name under MIZ Bangladesh Labs. Made in Zinjira and SpecWeft remain legacy identities. Existing configurations using the `made-in-zinjira` or `specweft` names remain supported as backward-compatible aliases.
