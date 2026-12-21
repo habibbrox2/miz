@@ -1,5 +1,5 @@
 /**
- * Unit tests for the SpecWeft task state machine.
+ * Unit tests for the Made in Zinjira task state machine.
  *
  * Covers valid transitions, invalid-transition rejection, and terminal states.
  */

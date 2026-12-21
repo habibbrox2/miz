@@ -16,7 +16,7 @@ afterEach(() => {
 
 describe("SqlPersistence cross-process file coordination", () => {
   it("shares the latest database snapshot between independent sql.js instances", async () => {
-    const directory = fs.mkdtempSync(path.join(os.tmpdir(), "specweft-shared-db-"));
+    const directory = fs.mkdtempSync(path.join(os.tmpdir(), "made-in-zinjira-shared-db-"));
     directories.push(directory);
     const dbPath = path.join(directory, "shared.db");
     const first = new SqlPersistence({ dbPath });
@@ -55,7 +55,7 @@ describe("SqlPersistence cross-process file coordination", () => {
   });
 
   it("serializes concurrent writes from independent instances without losing rows", async () => {
-    const directory = fs.mkdtempSync(path.join(os.tmpdir(), "specweft-shared-db-"));
+    const directory = fs.mkdtempSync(path.join(os.tmpdir(), "made-in-zinjira-shared-db-"));
     directories.push(directory);
     const dbPath = path.join(directory, "shared.db");
     const first = new SqlPersistence({ dbPath });

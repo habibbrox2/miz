@@ -10,10 +10,10 @@ const directories: string[] = [];
 function runClaimWorker(statePath: string, sessionId: string): Promise<unknown> {
   const script = `
     import { TaskOrchestrationStore } from "./src/core/task-orchestration-store.ts";
-    const store = new TaskOrchestrationStore({ statePath: process.env.SPECWEFT_TEST_STATE });
+    const store = new TaskOrchestrationStore({ statePath: process.env.MADE_IN_ZINJIRA_TEST_STATE });
     const claim = await store.claimNext({
       projectId: "project-a",
-      ownerSessionId: process.env.SPECWEFT_TEST_SESSION,
+      ownerSessionId: process.env.MADE_IN_ZINJIRA_TEST_SESSION,
       ownerPid: process.pid,
     });
     process.stdout.write(JSON.stringify(claim ? {
@@ -28,8 +28,8 @@ function runClaimWorker(statePath: string, sessionId: string): Promise<unknown> 
       cwd: process.cwd(),
       env: {
         ...process.env,
-        SPECWEFT_TEST_STATE: statePath,
-        SPECWEFT_TEST_SESSION: sessionId,
+        MADE_IN_ZINJIRA_TEST_STATE: statePath,
+        MADE_IN_ZINJIRA_TEST_SESSION: sessionId,
       },
       stdio: ["ignore", "pipe", "pipe"],
     });
@@ -62,7 +62,7 @@ afterEach(() => {
 
 describe("Task orchestration cross-process contention", () => {
   it("allows exactly one of two independent Node processes to claim a project task", async () => {
-    const directory = fs.mkdtempSync(path.join(os.tmpdir(), "specweft-cross-process-"));
+    const directory = fs.mkdtempSync(path.join(os.tmpdir(), "made-in-zinjira-cross-process-"));
     directories.push(directory);
     const statePath = path.join(directory, "orchestration.json");
     const store = new TaskOrchestrationStore({ statePath });
@@ -90,7 +90,7 @@ describe("Task orchestration cross-process contention", () => {
   });
 
   it("keeps an expired project lease while the owning process is still alive, then reclaims after exit", async () => {
-    const directory = fs.mkdtempSync(path.join(os.tmpdir(), "specweft-live-owner-"));
+    const directory = fs.mkdtempSync(path.join(os.tmpdir(), "made-in-zinjira-live-owner-"));
     directories.push(directory);
     const statePath = path.join(directory, "orchestration.json");
     const store = new TaskOrchestrationStore({ statePath });
@@ -109,7 +109,7 @@ describe("Task orchestration cross-process contention", () => {
 
     const script = [
       'import { TaskOrchestrationStore } from "./src/core/task-orchestration-store.ts";',
-      'const store = new TaskOrchestrationStore({ statePath: process.env.SPECWEFT_TEST_STATE });',
+      'const store = new TaskOrchestrationStore({ statePath: process.env.MADE_IN_ZINJIRA_TEST_STATE });',
       'const claim = await store.claimNext({ projectId: "project-a", ownerSessionId: "live-owner", ownerPid: process.pid, leaseMs: 5_000 });',
       'process.stdout.write(JSON.stringify({ pid: process.pid, taskId: claim?.entry.taskId, token: claim?.lock.token }) + "\\n");',
       'setInterval(() => {}, 1_000);',
@@ -117,7 +117,7 @@ describe("Task orchestration cross-process contention", () => {
 
     const child = spawn(process.execPath, ["--import", "tsx", "-e", script], {
       cwd: process.cwd(),
-      env: { ...process.env, SPECWEFT_TEST_STATE: statePath },
+      env: { ...process.env, MADE_IN_ZINJIRA_TEST_STATE: statePath },
       stdio: ["ignore", "pipe", "pipe"],
     });
     let stdout = "";

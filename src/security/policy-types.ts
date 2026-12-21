@@ -1,5 +1,5 @@
 /**
- * SpecWeft policy engine types.
+ * Made in Zinjira policy engine types.
  *
  * Per docs/specifications/complete-mvp-implementation-master-instruction.md §6.G:
  * project allowlists, path restrictions, excluded paths, operation restrictions,

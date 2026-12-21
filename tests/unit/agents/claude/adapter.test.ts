@@ -1,5 +1,5 @@
 /**
- * Unit tests for the SpecWeft Claude Code CLI adapter.
+ * Unit tests for the Made in Zinjira Claude Code CLI adapter.
  *
  * Covers detect, version, start/cancel/isRunning, and interface validation.
  * Uses a fake executable path so no real Claude Code CLI is required.

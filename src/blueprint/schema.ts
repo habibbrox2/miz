@@ -1,5 +1,5 @@
 /**
- * SpecWeft blueprint schema.
+ * Made in Zinjira blueprint schema.
  *
  * Machine-readable validation schema for task blueprints per
  * docs/specifications/complete-mvp-implementation-master-instruction.md §6.C (§226-242)

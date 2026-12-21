@@ -43,7 +43,7 @@ Timeouts, output caps, argument arrays, environment filtering, and best-effort p
 
 ## Legacy Windows runner
 
-The previous `windows-boundary.ts` and `win-job-runner/SpecWeftSandboxRunner.cs` implementation is no longer used by the terminal approval broker. It may remain in the repository as legacy/reference code, but must not be described as an active sandbox or required runtime dependency. The read-only isolation probe is diagnostic only and does not select or launch the execution mode.
+The previous `windows-boundary.ts` and `win-job-runner/MadeInZinjiraSandboxRunner.cs` implementation is no longer used by the terminal approval broker. It may remain in the repository as legacy/reference code, but must not be described as an active sandbox or required runtime dependency. The read-only isolation probe is diagnostic only and does not select or launch the execution mode.
 
 ## Verification requirements
 

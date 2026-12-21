@@ -1,5 +1,5 @@
 /**
- * SpecWeft task recovery.
+ * Made in Zinjira task recovery.
  *
  * Interrupted work is preserved. Recovery never converts an unfinished task
  * into FAILED merely because its timestamp is old, and never replays approvals

@@ -1,11 +1,10 @@
 /**
- * SpecWeft orchestrator — composition root.
+ * Made in Zinjira orchestrator — composition root.
  *
  * All production instances use the same file-backed SQL metadata store and
  * cross-process orchestration state path. sql.js instances are never shared;
  * each operation reloads and updates the SQL snapshot under an OS file lock.
  */
-import { dirname, join } from "node:path";
 import { SqlPersistence } from "./persistence.js";
 import { EventHandler } from "./event-handler.js";
 import { TaskManager } from "./task-manager.js";
@@ -13,6 +12,7 @@ import { TaskRecovery } from "./recovery.js";
 import {
   TaskOrchestrationStore,
   defaultOrchestrationStatePath,
+  defaultPersistenceDbPath,
 } from "./task-orchestration-store.js";
 
 export interface OrchestratorDependencies {
@@ -41,7 +41,7 @@ export class Orchestrator {
   static async create(): Promise<Orchestrator> {
     const statePath = defaultOrchestrationStatePath();
     const persistence = new SqlPersistence({
-      dbPath: join(dirname(statePath), "specweft.db"),
+      dbPath: defaultPersistenceDbPath(statePath),
     });
     await persistence.init();
 

@@ -1,9 +1,9 @@
 /**
- * SpecWeft OpenCode integration — MCP tool surface.
+ * Made in Zinjira OpenCode integration — MCP tool surface.
  *
  * Per docs/architecture/overview.md §55: "OpenCode MCP adapter only if it is the
  *
- * Exposes SpecWeft operations as MCP tools so the user can manage workflows through
+ * Exposes Made in Zinjira operations as MCP tools so the user can manage workflows through
  * OpenCode Desktop. All protected operations (file writes, terminal commands, git
  * writes) require separate user approval through the approval brokers; this surface
  * only initiates, inspects, and decides approvals — it never bypasses them.
@@ -17,6 +17,18 @@ import { TaskOrchestrationStore, type CheckpointInput, type QueueStatus } from "
 import { DeepSeekHarnessBridge, type DshTaskDelegation } from "../deepseek-harness-bridge.js";
 import { ALL_STATES } from "../core/state-machine.js";
 import type { TaskImport } from "../core/persistence.js";
+
+/** Canonical MCP tool prefix for Made in Zinjira. */
+export const TOOL_PREFIX = "made-in-zinjira.";
+/** Legacy SpecWeft tool prefix, kept as a backward-compatible alias. */
+export const LEGACY_TOOL_PREFIX = "specweft.";
+
+/** Map a tool name or its legacy alias to the canonical Made in Zinjira name. */
+export function canonicalToolName(name: string): string {
+  return name.startsWith(LEGACY_TOOL_PREFIX)
+    ? `${TOOL_PREFIX}${name.slice(LEGACY_TOOL_PREFIX.length)}`
+    : name;
+}
 
 /** Wires the task + approval + git surface for MCP tool handlers. */
 export interface IntegrationDeps {
@@ -58,10 +70,10 @@ export class OpencodeIntegration {
 
   /** All MCP tools exposed to OpenCode Desktop, with input schemas. */
   getTools() {
-    return [
+    const tools = [
       {
-        name: "specweft.create_task",
-        description: "Create a new SpecWeft task in a project.",
+        name: "made-in-zinjira.create_task",
+        description: "Create a new Made in Zinjira task in a project.",
         inputSchema: {
           type: "object" as const,
           properties: {
@@ -75,8 +87,8 @@ export class OpencodeIntegration {
         },
       },
       {
-        name: "specweft.get_task",
-        description: "Get the status of a SpecWeft task.",
+        name: "made-in-zinjira.get_task",
+        description: "Get the status of a Made in Zinjira task.",
         inputSchema: {
           type: "object" as const,
           properties: { taskId: { type: "string" } },
@@ -84,8 +96,8 @@ export class OpencodeIntegration {
         },
       },
       {
-        name: "specweft.list_tasks",
-        description: "List SpecWeft tasks, optionally filtered by status or project.",
+        name: "made-in-zinjira.list_tasks",
+        description: "List Made in Zinjira tasks, optionally filtered by status or project.",
         inputSchema: {
           type: "object" as const,
           properties: {
@@ -95,7 +107,7 @@ export class OpencodeIntegration {
         },
       },
       {
-        name: "specweft.transition_task",
+        name: "made-in-zinjira.transition_task",
         description: "Advance a task through its validated lifecycle. Implementation start/completion/failure require the active project lock.",
         inputSchema: {
           type: "object" as const,
@@ -109,7 +121,7 @@ export class OpencodeIntegration {
         },
       },
       {
-        name: "specweft.queue.list",
+        name: "made-in-zinjira.queue.list",
         description: "List persistent FIFO queue entries for a project.",
         inputSchema: {
           type: "object" as const,
@@ -120,7 +132,7 @@ export class OpencodeIntegration {
         },
       },
       {
-        name: "specweft.queue.claim_next",
+        name: "made-in-zinjira.queue.claim_next",
         description: "Atomically claim the next FIFO task and acquire the project's execution lease.",
         inputSchema: {
           type: "object" as const,
@@ -134,7 +146,7 @@ export class OpencodeIntegration {
         },
       },
       {
-        name: "specweft.queue.heartbeat",
+        name: "made-in-zinjira.queue.heartbeat",
         description: "Renew an owned project execution lease.",
         inputSchema: {
           type: "object" as const,
@@ -149,7 +161,7 @@ export class OpencodeIntegration {
         },
       },
       {
-        name: "specweft.queue.release",
+        name: "made-in-zinjira.queue.release",
         description: "Release an owned execution lease after completing, pausing, or re-queuing the task.",
         inputSchema: {
           type: "object" as const,
@@ -164,7 +176,7 @@ export class OpencodeIntegration {
         },
       },
       {
-        name: "specweft.queue.checkpoint",
+        name: "made-in-zinjira.queue.checkpoint",
         description: "Persist an integrity-protected checkpoint for the currently owned task.",
         inputSchema: {
           type: "object" as const,
@@ -193,7 +205,7 @@ export class OpencodeIntegration {
         },
       },
       {
-        name: "specweft.queue.prepare_model_switch",
+        name: "made-in-zinjira.queue.prepare_model_switch",
         description: "Checkpoint the active task before a model switch; the project lease remains held.",
         inputSchema: {
           type: "object" as const,
@@ -216,7 +228,7 @@ export class OpencodeIntegration {
         },
       },
       {
-        name: "specweft.queue.resume_ack",
+        name: "made-in-zinjira.queue.resume_ack",
         description: "Acknowledge the exact checkpoint before the replacement model resumes editing.",
         inputSchema: {
           type: "object" as const,
@@ -228,12 +240,12 @@ export class OpencodeIntegration {
         },
       },
       {
-        name: "specweft.dsh.status",
+        name: "made-in-zinjira.dsh.status",
         description: "Report DeepSeek Harness CLI availability, active delegations, and queued count for a project.",
         inputSchema: { type: "object" as const, properties: { projectId: { type: "string" } } },
       },
       {
-        name: "specweft.dsh.execute",
+        name: "made-in-zinjira.dsh.execute",
         description: "Delegate a task to the DeepSeek Harness CLI (or the native read/test/status fallback when no CLI exists). Write-like operations can require approval.",
         inputSchema: {
           type: "object" as const,
@@ -253,32 +265,32 @@ export class OpencodeIntegration {
         },
       },
       {
-        name: "specweft.dsh.cancel",
+        name: "made-in-zinjira.dsh.cancel",
         description: "Cancel a running DeepSeek Harness delegation by OpenCode task ID.",
         inputSchema: { type: "object" as const, properties: { taskId: { type: "string" } }, required: ["taskId"] },
       },
       {
-        name: "specweft.dsh.get_result",
+        name: "made-in-zinjira.dsh.get_result",
         description: "Retrieve the last DeepSeek Harness execution result for a task ID.",
         inputSchema: { type: "object" as const, properties: { taskId: { type: "string" } }, required: ["taskId"] },
       },
       {
-        name: "specweft.queue.lock_status",
+        name: "made-in-zinjira.queue.lock_status",
         description: "Inspect the current execution lease for a project.",
         inputSchema: { type: "object" as const, properties: { projectId: { type: "string" } }, required: ["projectId"] },
       },
       {
-        name: "specweft.queue.recover",
+        name: "made-in-zinjira.queue.recover",
         description: "Recover expired execution leases by invalidating the old fencing token; checkpointed tasks return to FIFO for verified resume.",
         inputSchema: { type: "object" as const, properties: {} },
       },
       {
-        name: "specweft.queue.requeue",
+        name: "made-in-zinjira.queue.requeue",
         description: "Move a paused task back to the FIFO queue. To revive a user-stopped task, callerSessionId must match the task's requesting session.",
         inputSchema: { type: "object" as const, properties: { taskId: { type: "string" }, callerSessionId: { type: "string" } }, required: ["taskId"] },
       },
       {
-        name: "specweft.queue.cancel_active",
+        name: "made-in-zinjira.queue.cancel_active",
         description: "Explicitly cancel the active task only when the caller supplies the current owner session and fencing token.",
         inputSchema: {
           type: "object" as const,
@@ -292,8 +304,8 @@ export class OpencodeIntegration {
         },
       },
       {
-        name: "specweft.cancel_task",
-        description: "Cancel a queued or paused SpecWeft task. Active tasks cannot be cancelled through this tool and require an explicit owner/user cancellation workflow.",
+        name: "made-in-zinjira.cancel_task",
+        description: "Cancel a queued or paused Made in Zinjira task. Active tasks cannot be cancelled through this tool and require an explicit owner/user cancellation workflow.",
         inputSchema: {
           type: "object" as const,
           properties: { taskId: { type: "string" }, reason: { type: "string" } },
@@ -301,7 +313,7 @@ export class OpencodeIntegration {
         },
       },
       {
-        name: "specweft.list_approvals",
+        name: "made-in-zinjira.list_approvals",
         description: "List pending approvals for a task (or all tasks if omitted).",
         inputSchema: {
           type: "object" as const,
@@ -309,7 +321,7 @@ export class OpencodeIntegration {
         },
       },
       {
-        name: "specweft.decide_approval",
+        name: "made-in-zinjira.decide_approval",
         description: "Approve or deny a pending approval request.",
         inputSchema: {
           type: "object" as const,
@@ -322,13 +334,13 @@ export class OpencodeIntegration {
         },
       },
       {
-        name: "specweft.probe_isolation",
+        name: "made-in-zinjira.probe_isolation",
         description: "Run the read-only Windows isolation capability probe.",
         inputSchema: { type: "object" as const, properties: {} },
       },
       // ---- Git (read-only, no approval required) ----
       {
-        name: "specweft.git.status",
+        name: "made-in-zinjira.git.status",
         description: "Get the working tree status for a project (read-only).",
         inputSchema: {
           type: "object" as const,
@@ -337,7 +349,7 @@ export class OpencodeIntegration {
         },
       },
       {
-        name: "specweft.git.diff",
+        name: "made-in-zinjira.git.diff",
         description: "Get the working tree diff for a project (read-only).",
         inputSchema: {
           type: "object" as const,
@@ -346,7 +358,7 @@ export class OpencodeIntegration {
         },
       },
       {
-        name: "specweft.git.log",
+        name: "made-in-zinjira.git.log",
         description: "Get the commit log for a project (read-only).",
         inputSchema: {
           type: "object" as const,
@@ -355,7 +367,7 @@ export class OpencodeIntegration {
         },
       },
       {
-        name: "specweft.git.branch",
+        name: "made-in-zinjira.git.branch",
         description: "List branches for a project (read-only).",
         inputSchema: {
           type: "object" as const,
@@ -365,7 +377,7 @@ export class OpencodeIntegration {
       },
       // ---- Git (write, requires separate explicit approval) ----
       {
-        name: "specweft.git.request_commit",
+        name: "made-in-zinjira.git.request_commit",
         description: "Request approval to commit changes in a project.",
         inputSchema: {
           type: "object" as const,
@@ -380,7 +392,7 @@ export class OpencodeIntegration {
         },
       },
       {
-        name: "specweft.git.request_push",
+        name: "made-in-zinjira.git.request_push",
         description: "Request approval to push changes to a remote.",
         inputSchema: {
           type: "object" as const,
@@ -396,7 +408,7 @@ export class OpencodeIntegration {
         },
       },
       {
-        name: "specweft.git.request_merge",
+        name: "made-in-zinjira.git.request_merge",
         description: "Request approval to merge a branch.",
         inputSchema: {
           type: "object" as const,
@@ -411,7 +423,7 @@ export class OpencodeIntegration {
         },
       },
       {
-        name: "specweft.git.execute",
+        name: "made-in-zinjira.git.execute",
         description: "Execute an approved git operation (commit/push/merge). Consumes the approval nonce.",
         inputSchema: {
           type: "object" as const,
@@ -425,13 +437,22 @@ export class OpencodeIntegration {
         },
       },
     ];
+    // Backward-compatible aliases: legacy SpecWeft tool names stay listed and
+    // callable while callers migrate to the made-in-zinjira.* names.
+    const legacyAliases = tools.map((tool) => ({
+      ...tool,
+      name: `${LEGACY_TOOL_PREFIX}${tool.name.slice(TOOL_PREFIX.length)}`,
+      description: `Legacy alias of ${tool.name}. ${tool.description}`,
+    }));
+    return [...tools, ...legacyAliases];
   }
 
   /** Dispatch an MCP tool call. */
   async callTool(name: string, args: unknown): Promise<McpToolResult> {
+    const toolName = canonicalToolName(name);
     try {
-      switch (name) {
-        case "specweft.create_task": {
+      switch (toolName) {
+        case "made-in-zinjira.create_task": {
           const { projectId, title, description, classification, priority } = args as {
             projectId: string;
             title: string;
@@ -457,13 +478,13 @@ export class OpencodeIntegration {
             },
           };
         }
-        case "specweft.get_task": {
+        case "made-in-zinjira.get_task": {
           const { taskId } = args as { taskId: string };
           const task = this.taskManager.getTask(taskId);
           if (!task) return { ok: false, error: `Task ${taskId} not found` };
           return { ok: true, data: task };
         }
-        case "specweft.list_tasks": {
+        case "made-in-zinjira.list_tasks": {
           const { status, projectId } = args as {
             status?: string;
             projectId?: string;
@@ -471,7 +492,7 @@ export class OpencodeIntegration {
           const tasks = this.taskManager.listTasks({ status, projectId });
           return { ok: true, data: tasks };
         }
-        case "specweft.transition_task": {
+        case "made-in-zinjira.transition_task": {
           const { taskId, nextStatus, ownerSessionId, lockToken } = args as {
             taskId: string;
             nextStatus: TaskImport["status"];
@@ -482,12 +503,12 @@ export class OpencodeIntegration {
           const result = await this.taskManager.transitionTask(taskId, nextStatus, execution);
           return result.ok ? { ok: true, data: result.task } : { ok: false, error: result.reason };
         }
-        case "specweft.queue.list": {
+        case "made-in-zinjira.queue.list": {
           if (!this.orchestrationStore) return { ok: false, error: "Persistent orchestration store is not configured" };
           const { projectId, status } = args as { projectId?: string; status?: QueueStatus };
           return { ok: true, data: await this.orchestrationStore.listQueue({ projectId, status }) };
         }
-        case "specweft.queue.claim_next": {
+        case "made-in-zinjira.queue.claim_next": {
           if (!this.orchestrationStore) return { ok: false, error: "Persistent orchestration store is not configured" };
           const { projectId, ownerSessionId, leaseMs, waitMs } = args as {
             projectId: string; ownerSessionId: string; leaseMs?: number; waitMs?: number;
@@ -521,12 +542,12 @@ export class OpencodeIntegration {
             },
           };
         }
-        case "specweft.queue.heartbeat": {
+        case "made-in-zinjira.queue.heartbeat": {
           if (!this.orchestrationStore) return { ok: false, error: "Persistent orchestration store is not configured" };
           const input = args as { projectId: string; taskId: string; ownerSessionId: string; lockToken: string; leaseMs?: number };
           return { ok: true, data: await this.orchestrationStore.heartbeat(input) };
         }
-        case "specweft.queue.release": {
+        case "made-in-zinjira.queue.release": {
           if (!this.orchestrationStore) return { ok: false, error: "Persistent orchestration store is not configured" };
           const input = args as { projectId: string; taskId: string; ownerSessionId: string; lockToken: string; outcome: "completed" | "paused" | "queued" };
           if (input.outcome === "completed" && this.taskManager.getTask(input.taskId)) {
@@ -538,12 +559,12 @@ export class OpencodeIntegration {
           }
           return { ok: true, data: await this.orchestrationStore.release(input) };
         }
-        case "specweft.queue.checkpoint": {
+        case "made-in-zinjira.queue.checkpoint": {
           if (!this.orchestrationStore) return { ok: false, error: "Persistent orchestration store is not configured" };
           const input = args as CheckpointInput & { ownerSessionId: string; lockToken: string };
           return { ok: true, data: await this.orchestrationStore.saveCheckpoint(input) };
         }
-        case "specweft.queue.prepare_model_switch": {
+        case "made-in-zinjira.queue.prepare_model_switch": {
           if (!this.orchestrationStore) return { ok: false, error: "Persistent orchestration store is not configured" };
           const input = args as CheckpointInput & { ownerSessionId: string; lockToken: string };
           const checkpoint = await this.orchestrationStore.prepareModelSwitch(input);
@@ -551,20 +572,20 @@ export class OpencodeIntegration {
             ok: true,
             data: {
               checkpoint,
-              resumeInstruction: `Resume the same task ${checkpoint.taskId}. Do not start another task. First read this checkpoint, verify the current Git state and changed files, acknowledge checkpoint hash ${checkpoint.integritySha256} with specweft.queue.resume_ack, then continue from: ${checkpoint.nextAction}`,
+              resumeInstruction: `Resume the same task ${checkpoint.taskId}. Do not start another task. First read this checkpoint, verify the current Git state and changed files, acknowledge checkpoint hash ${checkpoint.integritySha256} with made-in-zinjira.queue.resume_ack, then continue from: ${checkpoint.nextAction}`,
             },
           };
         }
-        case "specweft.queue.resume_ack": {
+        case "made-in-zinjira.queue.resume_ack": {
           if (!this.orchestrationStore) return { ok: false, error: "Persistent orchestration store is not configured" };
           const input = args as { projectId: string; taskId: string; ownerSessionId: string; lockToken: string; expectedCheckpointHash: string };
           return { ok: true, data: await this.orchestrationStore.acknowledgeResume(input) };
         }
-        case "specweft.dsh.status": {
+        case "made-in-zinjira.dsh.status": {
           const { projectId } = args as { projectId?: string };
           return { ok: true, data: await this.getDshBridge().getStatus(projectId) };
         }
-        case "specweft.dsh.execute": {
+        case "made-in-zinjira.dsh.execute": {
           const input = args as {
             taskId: string; projectId: string; userRequest: string;
             allowedOperations?: string[]; forbiddenOperations?: string[];
@@ -585,24 +606,24 @@ export class OpencodeIntegration {
           };
           return { ok: true, data: await this.getDshBridge().executeTask(delegation) };
         }
-        case "specweft.dsh.cancel": {
+        case "made-in-zinjira.dsh.cancel": {
           const { taskId } = args as { taskId: string };
           return { ok: true, data: { cancelled: this.getDshBridge().cancelTask(taskId) } };
         }
-        case "specweft.dsh.get_result": {
+        case "made-in-zinjira.dsh.get_result": {
           const { taskId } = args as { taskId: string };
           return { ok: true, data: this.getDshBridge().getResult(taskId) ?? { found: false } };
         }
-        case "specweft.queue.lock_status": {
+        case "made-in-zinjira.queue.lock_status": {
           if (!this.orchestrationStore) return { ok: false, error: "Persistent orchestration store is not configured" };
           const { projectId } = args as { projectId: string };
           return { ok: true, data: await this.orchestrationStore.getLockStatus(projectId) ?? { locked: false } };
         }
-        case "specweft.queue.recover": {
+        case "made-in-zinjira.queue.recover": {
           if (!this.orchestrationStore) return { ok: false, error: "Persistent orchestration store is not configured" };
           return { ok: true, data: await this.orchestrationStore.recoverExpiredLeases() };
         }
-        case "specweft.queue.requeue": {
+        case "made-in-zinjira.queue.requeue": {
           if (!this.orchestrationStore) return { ok: false, error: "Persistent orchestration store is not configured" };
           const { taskId, callerSessionId } = args as { taskId: string; callerSessionId?: string };
           const entry = await this.orchestrationStore.getQueueEntry(taskId);
@@ -616,7 +637,7 @@ export class OpencodeIntegration {
           }
           return { ok: true, data: await this.orchestrationStore.requeuePaused(taskId) };
         }
-        case "specweft.queue.cancel_active": {
+        case "made-in-zinjira.queue.cancel_active": {
           if (!this.orchestrationStore) return { ok: false, error: "Persistent orchestration store is not configured" };
           const input = args as {
             projectId: string;
@@ -635,17 +656,17 @@ export class OpencodeIntegration {
           }
           return { ok: true, data: await this.orchestrationStore.cancelActiveTask(input) };
         }
-        case "specweft.cancel_task": {
+        case "made-in-zinjira.cancel_task": {
           const { taskId, reason } = args as { taskId: string; reason?: string };
           const ok = await this.taskManager.cancelTask(taskId, reason);
           return { ok, ...(ok ? { data: { cancelled: true } } : { error: `Cannot cancel task ${taskId}` }) };
         }
-        case "specweft.list_approvals": {
+        case "made-in-zinjira.list_approvals": {
           const { taskId } = args as { taskId?: string };
           const approvals = this.approvalManager.listPendingApprovals(taskId);
           return { ok: true, data: approvals };
         }
-        case "specweft.decide_approval": {
+        case "made-in-zinjira.decide_approval": {
           const { approvalId, decision, decidedBy } = args as {
             approvalId: string;
             decision: "approved" | "denied";
@@ -655,33 +676,33 @@ export class OpencodeIntegration {
           if (!result.ok) return { ok: false, error: result.reason };
           return { ok: true, data: { approvalId, decision: result.record.decision } };
         }
-        case "specweft.probe_isolation": {
+        case "made-in-zinjira.probe_isolation": {
           const result = probeIsolation();
           return { ok: true, data: result };
         }
         // ---- Git read-only ----
-        case "specweft.git.status": {
+        case "made-in-zinjira.git.status": {
           const { cwd } = args as { cwd: string };
           const result = await this.gitService.status(cwd);
           return { ok: result.exitCode === 0, data: { stdout: result.stdout, stderr: result.stderr, exitCode: result.exitCode }, error: result.exitCode !== 0 ? result.stderr : undefined };
         }
-        case "specweft.git.diff": {
+        case "made-in-zinjira.git.diff": {
           const { cwd } = args as { cwd: string };
           const result = await this.gitService.diff(cwd);
           return { ok: result.exitCode === 0, data: { stdout: result.stdout, stderr: result.stderr, exitCode: result.exitCode }, error: result.exitCode !== 0 ? result.stderr : undefined };
         }
-        case "specweft.git.log": {
+        case "made-in-zinjira.git.log": {
           const { cwd } = args as { cwd: string };
           const result = await this.gitService.run("log", ["log", "--oneline", "-20"], cwd);
           return { ok: result.exitCode === 0, data: { stdout: result.stdout, stderr: result.stderr, exitCode: result.exitCode }, error: result.exitCode !== 0 ? result.stderr : undefined };
         }
-        case "specweft.git.branch": {
+        case "made-in-zinjira.git.branch": {
           const { cwd } = args as { cwd: string };
           const result = await this.gitService.run("branch", ["branch"], cwd);
           return { ok: result.exitCode === 0, data: { stdout: result.stdout, stderr: result.stderr, exitCode: result.exitCode }, error: result.exitCode !== 0 ? result.stderr : undefined };
         }
         // ---- Git write (approval-gated) ----
-        case "specweft.git.request_commit": {
+        case "made-in-zinjira.git.request_commit": {
           const { cwd, message, taskId, userId, sessionId } = args as {
             cwd: string;
             message: string;
@@ -706,7 +727,7 @@ export class OpencodeIntegration {
           });
           return { ok: true, data: { approvalId: record.id, nonce: record.nonce, decision: record.decision } };
         }
-        case "specweft.git.request_push": {
+        case "made-in-zinjira.git.request_push": {
           const { cwd, remote, branch, taskId, userId, sessionId } = args as {
             cwd: string;
             remote: string;
@@ -732,7 +753,7 @@ export class OpencodeIntegration {
           });
           return { ok: true, data: { approvalId: record.id, nonce: record.nonce, decision: record.decision } };
         }
-        case "specweft.git.request_merge": {
+        case "made-in-zinjira.git.request_merge": {
           const { cwd, branch, taskId, userId, sessionId } = args as {
             cwd: string;
             branch: string;
@@ -757,7 +778,7 @@ export class OpencodeIntegration {
           });
           return { ok: true, data: { approvalId: record.id, nonce: record.nonce, decision: record.decision } };
         }
-        case "specweft.git.execute": {
+        case "made-in-zinjira.git.execute": {
           const { approvalId, nonce, operation, cwd } = args as {
             approvalId: string;
             nonce: string;

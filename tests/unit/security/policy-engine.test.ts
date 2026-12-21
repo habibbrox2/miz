@@ -1,5 +1,5 @@
 /**
- * Unit tests for the SpecWeft policy engine.
+ * Unit tests for the Made in Zinjira policy engine.
  *
  * Covers default-DENY, allowlist, exclusions, traversal, device paths,
  * operation rules, and agent permissions.
