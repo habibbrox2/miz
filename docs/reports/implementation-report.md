@@ -9,6 +9,7 @@
 - GitHub config (CODEOWNERS, dependabot, issue/PR templates).
 - Website scaffold (10 pages).
 - Package identity update with backward-compatible bin alias.
+- Internal identifier rename to Made in Zinjira with backward-compatible aliases.
 - Migration, compatibility, rollback, inventory docs.
 - Audit, security findings reports.
 
@@ -17,5 +18,4 @@
 - GitHub org creation and repo rename.
 - Branch protection and secret scanning settings.
 - npm publishing (auth missing).
-- Full internal identifier rename.
 - Domain registration.
