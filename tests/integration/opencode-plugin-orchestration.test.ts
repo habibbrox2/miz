@@ -114,7 +114,7 @@ describe("OpenCode persistent orchestration hooks", () => {
       expect((await h.store.getQueueEntry(queued[0].taskId))?.status).toBe("paused");
       expect(await h.store.getLockStatus("plugin-project")).toBeUndefined();
       expect(h.ctx.session.prompt).not.toHaveBeenCalledWith({
-        sessionID: "session-a", text: `/made-in-zinjira-resume ${queued[0].taskId}`,
+        sessionID: "session-a", text: `/miz-resume ${queued[0].taskId}`,
       });
     } finally {
       await dispose();
@@ -152,10 +152,10 @@ describe("OpenCode persistent orchestration hooks", () => {
 
       expect(await h.store.getLockStatus("plugin-project")).toBeUndefined();
       expect(h.ctx.session.prompt).toHaveBeenCalledWith({
-        sessionID: "session-b", text: `/made-in-zinjira-resume ${queued[1].taskId}`,
+        sessionID: "session-b", text: `/miz-resume ${queued[1].taskId}`,
       });
 
-      const nextPrompt = prompt(`/made-in-zinjira-resume ${queued[1].taskId}`, "resume-task-b");
+      const nextPrompt = prompt(`/miz-resume ${queued[1].taskId}`, "resume-task-b");
       nextPrompt.sessionID = "session-b";
       await h.hooks.get("prompt")!(nextPrompt);
       const nextContext = context();
