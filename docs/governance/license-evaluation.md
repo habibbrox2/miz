@@ -14,9 +14,9 @@
 
 ## Decision
 
-Approved by the owner on 2026-12-21.
+Approved by the owner on 2026-12-21: **MIT** is the approved license for this project.
 
-- **Code:** MIT. The `LICENSE` file at the repository root holds the MIT text, and `package.json` sets `"license": "MIT"`.
-- **Documentation and assets:** CC BY 4.0, as recommended above.
+- The `LICENSE` file at the repository root holds the MIT text.
+- `package.json` sets `"license": "MIT"`.
 
-The retired candidates (Apache-2.0, AGPL-3.0) were not adopted. Do not change the license without a new owner decision.
+The other candidates (Apache-2.0, AGPL-3.0, CC BY 4.0) were not adopted. Do not change the license without a new owner decision.
