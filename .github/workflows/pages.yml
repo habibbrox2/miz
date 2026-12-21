@@ -28,15 +28,6 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Checkout
-<<<<<<< HEAD
-        uses: actions/checkout@v4
-
-      - name: Configure GitHub Pages
-        uses: actions/configure-pages@v5
-
-      - name: Upload website files
-        uses: actions/upload-pages-artifact@v3
-=======
         uses: actions/checkout@v7
 
       - name: Configure GitHub Pages
@@ -44,14 +35,9 @@ jobs:
 
       - name: Upload website files
         uses: actions/upload-pages-artifact@v5
->>>>>>> 15740072c13e02e55e3921ee2cc92c067512f166
         with:
           path: website
 
       - name: Deploy to GitHub Pages
         id: deployment
-<<<<<<< HEAD
-        uses: actions/deploy-pages@v4
-=======
         uses: actions/deploy-pages@v5
->>>>>>> 15740072c13e02e55e3921ee2cc92c067512f166
