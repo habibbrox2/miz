@@ -8,13 +8,13 @@ Status: **prepared, not published.** `"private": false` is set in `package.json`
 - `npm whoami` fails with `ENEEDAUTH`. The machine is not logged in.
 - `npm view made-in-zinjira` returns `404`. The name was free at the time of the check.
 - `npm run build` exits `0` and writes `dist/src/mcp/server.js` (MCP stdio server) and the other compiled files.
-- `npm pack --dry-run` reports 172 files, 134,638 bytes packed (707,400 bytes unpacked). It includes `package.json` and the compiled runtime files under `dist/src/`. It does not include `tests/`, `dist/tests/`, source files, or the untracked DSH files.
+- `npm pack --dry-run` reports 172 files, 134,638 bytes packed (707,400 bytes unpacked). It includes `package.json` and the compiled runtime files under `dist/src/`. It does not include `tests/`, `dist/tests/`, source files, or the DSH bridge files.
 - Bin entries: `made-in-zinjira` and `specweft`, both pointing to `dist/src/mcp/server.js`.
 - The extracted tarball starts with `node dist/src/mcp/server.js`, answers an MCP `initialize` request, and lists the `made-in-zinjira.*` tools without the DSH files present.
 
 ## Before you start
 
-- Get explicit owner approval to publish. Confirm the license choice (the repository currently has the proposed MIT license).
+- Get explicit owner approval to publish. The license is approved: MIT. `package.json` sets `"license": "MIT"`, and `LICENSE` holds the MIT text (see `docs/governance/license-evaluation.md`).
 - Log in to the owner npm account. Enable two-factor authentication (2FA).
 - Work from the repository root (`F:\Development\Tools\SpecWeft`) on an approved branch, with a clean working tree.
 
@@ -145,9 +145,9 @@ npm unpublish made-in-zinjira@0.1.0
 
 ## Known notes
 
-- `package.json` has a `files` list that ships only the runtime folders under `dist/src/` plus `README.md`, `README.bn.md`, and `LICENSE` (npm always adds `package.json`). Tests, source, docs, website, widget, compiled tests, and the untracked DSH files (`src/deepseek-harness-bridge.ts` and `tests/unit/deepseek-harness-bridge.test.ts`, plus their `dist` output) are excluded.
+- `package.json` has a `files` list that ships only the runtime folders under `dist/src/` plus `README.md`, `README.bn.md`, and `LICENSE` (npm always adds `package.json`). Tests, source, docs, website, widget, compiled tests, and the DSH bridge files are excluded. The DSH source (`src/deepseek-harness-bridge.ts`) and test (`tests/unit/deepseek-harness-bridge.test.ts`) are tracked in Git, but the `files` allowlist keeps them, and their `dist` output, out of the npm tarball.
 - `dist/` is generated and ignored by git. Run `npm run build` before `npm pack` or `npm publish`; otherwise the tarball has no compiled runtime files.
-- The DSH bridge is loaded lazily. A packed install without the DSH files starts normally; DSH tool calls return the error `DeepSeek Harness integration is not available in this package build`. To ship DSH later, track its source and include its compiled output in `files`.
+- The DSH bridge is loaded lazily. A packed install without the DSH files starts normally; DSH tool calls return the error `DeepSeek Harness integration is not available in this package build`. To ship DSH later, include its compiled output in the `files` allowlist.
 - The `files` list names each shipped `dist/src` folder. If a new top-level module is added directly under `src/`, add its folder or file to `files`.
 - `dist/bin` (including the optional native runner exe) is not shipped. The active host-native command path does not need it.
 - `npm pack --dry-run` is the source of truth for the exact tarball contents.

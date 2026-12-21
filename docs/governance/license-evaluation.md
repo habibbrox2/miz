@@ -12,6 +12,11 @@
 - Code: MIT (or Apache-2.0 for components requiring patent protection).
 - Documentation and assets: CC BY 4.0.
 
-## Status
+## Decision
 
-Proposed. Pending owner approval before final adoption. Current `LICENSE` file uses MIT as the proposed default.
+Approved by the owner on 2026-12-21: **MIT** is the approved license for this project.
+
+- The `LICENSE` file at the repository root holds the MIT text.
+- `package.json` sets `"license": "MIT"`.
+
+The other candidates (Apache-2.0, AGPL-3.0, CC BY 4.0) were not adopted. Do not change the license without a new owner decision.

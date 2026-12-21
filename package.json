@@ -44,5 +44,6 @@
     "bin": {
         "specweft": "dist/src/mcp/server.js",
         "made-in-zinjira": "dist/src/mcp/server.js"
-    }
+    },
+    "license": "MIT"
 }
