@@ -14,7 +14,7 @@ Status: **prepared, not published.** `"private": false` is set in `package.json`
 
 ## Before you start
 
-- Get explicit owner approval to publish. Confirm the license choice (the repository currently has the proposed MIT license).
+- Get explicit owner approval to publish. The license is approved: MIT (see `LICENSE` and `docs/governance/license-evaluation.md`).
 - Log in to the owner npm account. Enable two-factor authentication (2FA).
 - Work from the repository root (`F:\Development\Tools\SpecWeft`) on an approved branch, with a clean working tree.
 
