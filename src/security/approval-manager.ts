@@ -30,6 +30,8 @@ export interface ApprovalConsumeBinding {
   projectId: string;
   agentSessionId: string;
   operation: string;
+  /** When supplied, the approval must have been decided by this user. */
+  decidedBy?: string;
   target: string;
   arguments?: ReadonlyArray<string>;
   workingDirectory?: string;
@@ -154,6 +156,15 @@ export class ApprovalManager {
     if (record.decision !== "pending") {
       return { ok: false, reason: `Approval ${id} already ${record.decision}` };
     }
+    if (!decidedBy || !decidedBy.trim()) {
+      return { ok: false, reason: "Caller identity is required" };
+    }
+    if (record.userId !== decidedBy) {
+      return { ok: false, reason: "Caller is not authorized to decide this approval" };
+    }
+    if (record.agentSessionId === decidedBy) {
+      return { ok: false, reason: "Agent cannot approve its own operation" };
+    }
     if (new Date(record.expiresAt) <= new Date()) {
       this.persistence.updateApproval({ id, decision: "expired", failureReason: "Expired before decision" });
       return { ok: false, reason: `Approval ${id} expired` };
@@ -205,6 +216,19 @@ export class ApprovalManager {
     if (new Date(record.expiresAt) <= new Date()) {
       this.persistence.updateApproval({ id, decision: "expired", failureReason: "Approval expired" });
       return { ok: false, reason: `Approval ${id} expired` };
+    }
+
+    // Re-validate caller authorization when a caller identity is supplied.
+    if (expectedBinding.decidedBy !== undefined) {
+      if (!record.decidedBy || record.decidedBy !== expectedBinding.decidedBy) {
+        return { ok: false, reason: "Caller is not authorized to consume this approval" };
+      }
+      if (record.decidedBy === record.agentSessionId) {
+        return { ok: false, reason: "Agent cannot approve its own operation" };
+      }
+      if (record.userId !== record.decidedBy) {
+        return { ok: false, reason: "Caller is not authorized to consume this approval" };
+      }
     }
 
     // Re-validate ALL bound claims: any change invalidates the approval.

@@ -55,6 +55,27 @@ SpecWeft is a local-first, free-first development control system that turns soft
 19. [Release notes](docs/release-notes.md)
 20. [Known limitations](docs/known-limitations.md)
 
+## Intro agent short prompt
+
+Use these concise prompts to interact with SpecWeft agents:
+
+**OpenCode implementation** (primary):
+```
+/specweft implement <task description>
+```
+
+**Codex planner** (one-shot, spec only):
+```
+/specweft plan <task description>
+```
+
+**Claude reviewer** (optional, diff-only):
+```
+/specweft review <task ID>
+```
+
+Follow AGENTS.md for role rules, planner limits, and approval requirements.
+
 ## Repository structure
 - assets/branding — SVG logo and app icon
 - docs/ — architecture, specifications, workflows, release docs (installation, configuration, user guide, troubleshooting, test report, release notes, known limitations)

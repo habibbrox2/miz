@@ -27,6 +27,7 @@ export interface QueueEntry {
   readonly ownerSessionId?: string;
   readonly lockToken?: string;
   readonly checkpointHash?: string;
+  readonly autoResumeEligible?: boolean;
 }
 
 export interface ProjectExecutionLock {
@@ -77,12 +78,19 @@ export interface TaskCheckpoint extends CheckpointInput {
   readonly integritySha256: string;
 }
 
+/** Default budget used by recovery paths that have no caller-supplied bound. */
+const AUTO_RESUME_ATTEMPT_LIMIT = 3;
+
 interface OrchestrationState {
   schemaVersion: 1;
   nextSequence: number;
   queue: QueueEntry[];
   locks: Record<string, ProjectExecutionLock>;
   checkpoints: Record<string, TaskCheckpoint>;
+  /** Sessions where the user stopped execution; auto-resume nudges stay off until a real user prompt. */
+  autoResumeSuppressedSessions?: Record<string, string>;
+  /** Delivered auto-resume attempts per task. Reset by a real user prompt. */
+  resumeAttemptCounts?: Record<string, number>;
 }
 
 export interface TaskOrchestrationStoreOptions {
@@ -196,6 +204,91 @@ export class TaskOrchestrationStore {
     return this.read((state) => state.queue.find((item) => item.taskId === taskId));
   }
 
+  async getAutoResumeAttempts(taskId: string): Promise<number> {
+    return this.read((state) => state.resumeAttemptCounts?.[taskId] ?? 0);
+  }
+
+  async incrementAutoResumeAttempts(taskId: string): Promise<number> {
+    return this.mutate((state) => {
+      state.resumeAttemptCounts ??= {};
+      state.resumeAttemptCounts[taskId] = (state.resumeAttemptCounts[taskId] ?? 0) + 1;
+      return state.resumeAttemptCounts[taskId];
+    });
+  }
+
+  async setAutoResumeEligible(taskId: string, eligible = true): Promise<boolean> {
+    return this.mutate((state) => {
+      const entry = state.queue.find((item) => item.taskId === taskId);
+      if (!entry) return false;
+      this.replaceQueueEntry(state, entry, {
+        autoResumeEligible: eligible,
+        updatedAt: new Date(this.now()).toISOString(),
+      });
+      return true;
+    });
+  }
+
+  async markAutoResumeEligible(taskId: string): Promise<boolean> {
+    return this.setAutoResumeEligible(taskId, true);
+  }
+
+  async clearAutoResumeEligible(taskId: string): Promise<boolean> {
+    return this.setAutoResumeEligible(taskId, false);
+  }
+
+  async isAutoResumeEligible(taskId: string): Promise<boolean> {
+    return this.read((state) => state.queue.find((item) => item.taskId === taskId)?.autoResumeEligible === true);
+  }
+
+
+  /** Durably disables automatic resume nudges for a session until the user prompts again. */
+  async suppressAutoResumeForSession(sessionId: string): Promise<void> {
+    await this.mutate((state) => {
+      state.autoResumeSuppressedSessions ??= {};
+      state.autoResumeSuppressedSessions[sessionId] = new Date(this.now()).toISOString();
+    });
+  }
+
+  async isAutoResumeSuppressed(sessionId: string): Promise<boolean> {
+    return this.read((state) => !!state.autoResumeSuppressedSessions?.[sessionId]);
+  }
+
+  /** A real user prompt re-enables auto-resume and grants a fresh attempt budget. */
+  async clearAutoResumeSuppression(sessionId: string): Promise<void> {
+    await this.mutate((state) => {
+      if (state.autoResumeSuppressedSessions) delete state.autoResumeSuppressedSessions[sessionId];
+      for (const entry of state.queue) {
+        if (entry.requestedBySessionId !== sessionId) continue;
+        if (state.resumeAttemptCounts) delete state.resumeAttemptCounts[entry.taskId];
+      }
+    });
+  }
+
+  async pauseQueuedTask(taskId: string): Promise<boolean> {
+    return this.mutate((state) => {
+      const entry = state.queue.find((item) => item.taskId === taskId);
+      if (!entry || entry.status !== "queued") return false;
+      this.replaceQueueEntry(state, entry, {
+        status: "paused",
+        updatedAt: new Date(this.now()).toISOString(),
+        ownerSessionId: undefined,
+        lockToken: undefined,
+      });
+      return true;
+    });
+  }
+
+  /** Clears stop suppression for the task's session, resetting only this task's budgets. */
+  async clearAutoResumeSuppressionForTask(taskId: string): Promise<void> {
+    await this.mutate((state) => {
+      const entry = state.queue.find((item) => item.taskId === taskId);
+      if (entry?.requestedBySessionId && state.autoResumeSuppressedSessions) {
+        delete state.autoResumeSuppressedSessions[entry.requestedBySessionId];
+      }
+      if (state.resumeAttemptCounts) delete state.resumeAttemptCounts[taskId];
+    });
+  }
+
   async listQueue(filter?: {
     projectId?: string;
     status?: QueueStatus;
@@ -213,6 +306,8 @@ export class TaskOrchestrationStore {
     ownerSessionId: string;
     ownerPid: number;
     leaseMs?: number;
+    /** When set, auto-resume-budget-exhausted tasks are skipped by this claim. */
+    maxAutoResumeAttempts?: number;
   }): Promise<{ entry: QueueEntry; lock: ProjectExecutionLock } | undefined> {
     if (!input.ownerSessionId.trim() || !Number.isInteger(input.ownerPid) || input.ownerPid <= 0) {
       throw new OrchestrationStoreError("A valid owner session and process ID are required", "INVALID_OWNER");
@@ -237,7 +332,9 @@ export class TaskOrchestrationStore {
           this.replaceQueueEntry(state, interrupted, {
             // A verified checkpoint can safely resume at the head of FIFO.
             // Without one, require explicit user review before requeueing.
-            status: checkpoint ? "queued" : "paused",
+            // Budget-exhausted tasks park as paused instead of re-executing
+            // on every recovery cycle beyond the auto-resume bound.
+            status: checkpoint && (state.resumeAttemptCounts?.[interrupted.taskId] ?? 0) < AUTO_RESUME_ATTEMPT_LIMIT ? "queued" : "paused",
             updatedAt: now,
             ownerSessionId: undefined,
             lockToken: undefined,
@@ -253,8 +350,14 @@ export class TaskOrchestrationStore {
         delete state.locks[input.projectId];
       }
 
+      // A suppressed session's queued tasks are skipped (not claimed by other
+      // sessions): the user stopped that session's work. They stay queued
+      // behind no one — later sessions' tasks remain claimable.
       const next = state.queue
         .filter((item) => item.projectId === input.projectId && item.status === "queued")
+        .filter((item) => !item.requestedBySessionId || !state.autoResumeSuppressedSessions?.[item.requestedBySessionId])
+        .filter((item) => input.maxAutoResumeAttempts === undefined ||
+          (state.resumeAttemptCounts?.[item.taskId] ?? 0) < input.maxAutoResumeAttempts)
         .sort((a, b) => a.sequence - b.sequence)[0];
       if (!next) return undefined;
 
@@ -278,6 +381,9 @@ export class TaskOrchestrationStore {
         lockToken: token,
       });
       state.locks[input.projectId] = lock;
+      // Attempt counts intentionally survive claiming: an auto-resume cycle
+      // (reserve -> prompt -> claim) must accumulate toward the bound. Only a
+      // real user prompt (clearAutoResumeSuppression) grants a fresh budget.
       return { entry: claimed, lock };
     });
   }
@@ -326,8 +432,12 @@ export class TaskOrchestrationStore {
         updatedAt: now,
         ownerSessionId: undefined,
         lockToken: undefined,
+        ...(input.outcome === "completed" ? { autoResumeEligible: false } : {}),
       });
       delete state.locks[input.projectId];
+      if (input.outcome === "completed") {
+        if (state.resumeAttemptCounts) delete state.resumeAttemptCounts[input.taskId];
+      }
       const checkpoint = state.checkpoints[input.taskId];
       if (checkpoint && input.outcome !== "completed") {
         state.checkpoints[input.taskId] = this.makeCheckpoint({
@@ -481,7 +591,7 @@ export class TaskOrchestrationStore {
         const checkpoint = state.checkpoints[lock.taskId];
         if (entry?.status === "active") {
           this.replaceQueueEntry(state, entry, {
-            status: checkpoint ? "queued" : "paused",
+            status: checkpoint && (state.resumeAttemptCounts?.[entry.taskId] ?? 0) < AUTO_RESUME_ATTEMPT_LIMIT ? "queued" : "paused",
             updatedAt: now,
             ownerSessionId: undefined,
             lockToken: undefined,
@@ -506,6 +616,12 @@ export class TaskOrchestrationStore {
       const entry = state.queue.find((item) => item.taskId === taskId);
       if (!entry || entry.status !== "paused") {
         throw new OrchestrationStoreError("Only paused tasks can be requeued", "TASK_NOT_PAUSED");
+      }
+      // While the requesting session is user-stopped, refuse to requeue so
+      // recovery paths cannot recreate a poison FIFO head. Explicit recovery
+      // (queue.requeue tool, manual resume) clears suppression first.
+      if (entry.requestedBySessionId && state.autoResumeSuppressedSessions?.[entry.requestedBySessionId]) {
+        throw new OrchestrationStoreError("Task's requesting session is user-stopped; auto-resume suppression must be cleared explicitly before requeue", "TASK_SUPPRESSED");
       }
       return this.replaceQueueEntry(state, entry, {
         status: "queued",
@@ -535,7 +651,9 @@ export class TaskOrchestrationStore {
         updatedAt: new Date(this.now()).toISOString(),
         ownerSessionId: undefined,
         lockToken: undefined,
+        autoResumeEligible: false,
       });
+      if (state.resumeAttemptCounts) delete state.resumeAttemptCounts[taskId];
       return true;
     });
   }
@@ -569,8 +687,10 @@ export class TaskOrchestrationStore {
         updatedAt: now,
         ownerSessionId: undefined,
         lockToken: undefined,
+        autoResumeEligible: false,
       });
       delete state.locks[input.projectId];
+      if (state.resumeAttemptCounts) delete state.resumeAttemptCounts[input.taskId];
       const checkpoint = state.checkpoints[input.taskId];
       if (checkpoint) {
         state.checkpoints[input.taskId] = this.makeCheckpoint({
@@ -704,11 +824,28 @@ export class TaskOrchestrationStore {
       !Array.isArray((parsed as OrchestrationState).queue) ||
       typeof (parsed as OrchestrationState).nextSequence !== "number" ||
       typeof (parsed as OrchestrationState).locks !== "object" ||
-      typeof (parsed as OrchestrationState).checkpoints !== "object"
+      typeof (parsed as OrchestrationState).checkpoints !== "object" ||
+      ((parsed as OrchestrationState).autoResumeSuppressedSessions !== undefined &&
+        (!((parsed as OrchestrationState).autoResumeSuppressedSessions) || typeof (parsed as OrchestrationState).autoResumeSuppressedSessions !== "object")) ||
+      ((parsed as OrchestrationState).resumeAttemptCounts !== undefined &&
+        (!((parsed as OrchestrationState).resumeAttemptCounts) || typeof (parsed as OrchestrationState).resumeAttemptCounts !== "object"))
     ) {
       throw new OrchestrationStoreError("Unsupported or invalid orchestration state schema", "INVALID_STATE_SCHEMA");
     }
     const state = parsed as OrchestrationState;
+    const isRecord = (value: unknown): value is Record<string, unknown> =>
+      typeof value === "object" && value !== null && !Array.isArray(value);
+    const isCountMap = (value: unknown): boolean =>
+      value === undefined || (isRecord(value) && Object.values(value).every((count) =>
+        typeof count === "number" && Number.isInteger(count) && count >= 0));
+    if (
+      !isRecord(state.autoResumeSuppressedSessions ?? {}) ||
+      !isCountMap(state.resumeAttemptCounts) ||
+      (state.autoResumeSuppressedSessions !== undefined &&
+        !Object.values(state.autoResumeSuppressedSessions).every((value) => typeof value === "string"))
+    ) {
+      throw new OrchestrationStoreError("Unsupported or invalid orchestration state schema", "INVALID_STATE_SCHEMA");
+    }
     for (const checkpoint of Object.values(state.checkpoints)) this.verifyCheckpoint(checkpoint);
     return state;
   }

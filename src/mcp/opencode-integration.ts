@@ -14,6 +14,7 @@ import { GitService } from "../core/git-service.js";
 import { ApprovalManager } from "../security/approval-manager.js";
 import { probeIsolation } from "../security/isolation-probe.js";
 import { TaskOrchestrationStore, type CheckpointInput, type QueueStatus } from "../core/task-orchestration-store.js";
+import { DeepSeekHarnessBridge, type DshTaskDelegation } from "../deepseek-harness-bridge.js";
 import { ALL_STATES } from "../core/state-machine.js";
 import type { TaskImport } from "../core/persistence.js";
 
@@ -37,12 +38,22 @@ export class OpencodeIntegration {
   private gitService: GitService;
   private approvalManager: ApprovalManager;
   private orchestrationStore?: TaskOrchestrationStore;
+  private dshBridge?: DeepSeekHarnessBridge;
 
   constructor(deps: IntegrationDeps) {
     this.taskManager = deps.taskManager;
     this.gitService = deps.gitService;
     this.approvalManager = deps.approvalManager;
     this.orchestrationStore = deps.orchestrationStore;
+  }
+
+  private getDshBridge(): DeepSeekHarnessBridge {
+    this.dshBridge ??= new DeepSeekHarnessBridge({
+      config: {},
+      orchestrationStore: this.orchestrationStore,
+      approvalManager: this.approvalManager,
+    });
+    return this.dshBridge;
   }
 
   /** All MCP tools exposed to OpenCode Desktop, with input schemas. */
@@ -217,6 +228,41 @@ export class OpencodeIntegration {
         },
       },
       {
+        name: "specweft.dsh.status",
+        description: "Report DeepSeek Harness CLI availability, active delegations, and queued count for a project.",
+        inputSchema: { type: "object" as const, properties: { projectId: { type: "string" } } },
+      },
+      {
+        name: "specweft.dsh.execute",
+        description: "Delegate a task to the DeepSeek Harness CLI (or the native read/test/status fallback when no CLI exists). Write-like operations can require approval.",
+        inputSchema: {
+          type: "object" as const,
+          properties: {
+            taskId: { type: "string" },
+            projectId: { type: "string" },
+            userRequest: { type: "string" },
+            allowedOperations: { type: "array", items: { type: "string" } },
+            forbiddenOperations: { type: "array", items: { type: "string" } },
+            timeoutMs: { type: "number" },
+            requireApprovalForWrites: { type: "boolean" },
+            targetPath: { type: "string" },
+            approvalId: { type: "string" },
+            userId: { type: "string" },
+          },
+          required: ["taskId", "projectId", "userRequest", "allowedOperations"],
+        },
+      },
+      {
+        name: "specweft.dsh.cancel",
+        description: "Cancel a running DeepSeek Harness delegation by OpenCode task ID.",
+        inputSchema: { type: "object" as const, properties: { taskId: { type: "string" } }, required: ["taskId"] },
+      },
+      {
+        name: "specweft.dsh.get_result",
+        description: "Retrieve the last DeepSeek Harness execution result for a task ID.",
+        inputSchema: { type: "object" as const, properties: { taskId: { type: "string" } }, required: ["taskId"] },
+      },
+      {
         name: "specweft.queue.lock_status",
         description: "Inspect the current execution lease for a project.",
         inputSchema: { type: "object" as const, properties: { projectId: { type: "string" } }, required: ["projectId"] },
@@ -228,8 +274,8 @@ export class OpencodeIntegration {
       },
       {
         name: "specweft.queue.requeue",
-        description: "Move a paused task back to the FIFO queue.",
-        inputSchema: { type: "object" as const, properties: { taskId: { type: "string" } }, required: ["taskId"] },
+        description: "Move a paused task back to the FIFO queue. To revive a user-stopped task, callerSessionId must match the task's requesting session.",
+        inputSchema: { type: "object" as const, properties: { taskId: { type: "string" }, callerSessionId: { type: "string" } }, required: ["taskId"] },
       },
       {
         name: "specweft.queue.cancel_active",
@@ -374,7 +420,6 @@ export class OpencodeIntegration {
             nonce: { type: "string" },
             operation: { type: "string", enum: ["commit", "push", "merge"] },
             cwd: { type: "string" },
-            extraArgs: { type: "array", items: { type: "string" } },
           },
           required: ["approvalId", "nonce", "operation", "cwd"],
         },
@@ -449,14 +494,23 @@ export class OpencodeIntegration {
           };
           const waitUntil = Date.now() + Math.max(0, Math.min(waitMs ?? 0, 120_000));
           let claimed = await this.orchestrationStore.claimNext({
-            projectId, ownerSessionId, ownerPid: process.pid, leaseMs,
+            projectId, ownerSessionId, ownerPid: process.pid, leaseMs, maxAutoResumeAttempts: 3,
           });
           while (!claimed && Date.now() < waitUntil) {
             const pending = await this.orchestrationStore.listQueue({ projectId, status: "queued" });
-            if (pending.length === 0) break;
+            // Stop waiting when nothing is claimable: every queued task is
+            // either user-stopped or auto-resume-budget-exhausted.
+            let claimable = false;
+            for (const entry of pending) {
+              if (entry.requestedBySessionId && await this.orchestrationStore.isAutoResumeSuppressed(entry.requestedBySessionId)) continue;
+              if ((await this.orchestrationStore.getAutoResumeAttempts(entry.taskId)) >= 3) continue;
+              claimable = true;
+              break;
+            }
+            if (!claimable) break;
             await new Promise((resolve) => setTimeout(resolve, 500));
             claimed = await this.orchestrationStore.claimNext({
-              projectId, ownerSessionId, ownerPid: process.pid, leaseMs,
+              projectId, ownerSessionId, ownerPid: process.pid, leaseMs, maxAutoResumeAttempts: 3,
             });
           }
           return {
@@ -506,6 +560,39 @@ export class OpencodeIntegration {
           const input = args as { projectId: string; taskId: string; ownerSessionId: string; lockToken: string; expectedCheckpointHash: string };
           return { ok: true, data: await this.orchestrationStore.acknowledgeResume(input) };
         }
+        case "specweft.dsh.status": {
+          const { projectId } = args as { projectId?: string };
+          return { ok: true, data: await this.getDshBridge().getStatus(projectId) };
+        }
+        case "specweft.dsh.execute": {
+          const input = args as {
+            taskId: string; projectId: string; userRequest: string;
+            allowedOperations?: string[]; forbiddenOperations?: string[];
+            timeoutMs?: number; requireApprovalForWrites?: boolean;
+            targetPath?: string; approvalId?: string; userId?: string;
+          };
+          const delegation: DshTaskDelegation = {
+            openCodeTaskId: input.taskId,
+            projectId: input.projectId,
+            userRequest: input.userRequest,
+            allowedOperations: input.allowedOperations ?? [],
+            forbiddenOperations: input.forbiddenOperations ?? [],
+            ...(input.timeoutMs !== undefined ? { timeoutMs: input.timeoutMs } : {}),
+            ...(input.requireApprovalForWrites !== undefined ? { requireApprovalForWrites: input.requireApprovalForWrites } : {}),
+            ...(input.targetPath ? { targetPath: input.targetPath } : {}),
+            ...(input.approvalId ? { approvalId: input.approvalId } : {}),
+            ...(input.userId ? { userId: input.userId } : {}),
+          };
+          return { ok: true, data: await this.getDshBridge().executeTask(delegation) };
+        }
+        case "specweft.dsh.cancel": {
+          const { taskId } = args as { taskId: string };
+          return { ok: true, data: { cancelled: this.getDshBridge().cancelTask(taskId) } };
+        }
+        case "specweft.dsh.get_result": {
+          const { taskId } = args as { taskId: string };
+          return { ok: true, data: this.getDshBridge().getResult(taskId) ?? { found: false } };
+        }
         case "specweft.queue.lock_status": {
           if (!this.orchestrationStore) return { ok: false, error: "Persistent orchestration store is not configured" };
           const { projectId } = args as { projectId: string };
@@ -517,7 +604,16 @@ export class OpencodeIntegration {
         }
         case "specweft.queue.requeue": {
           if (!this.orchestrationStore) return { ok: false, error: "Persistent orchestration store is not configured" };
-          const { taskId } = args as { taskId: string };
+          const { taskId, callerSessionId } = args as { taskId: string; callerSessionId?: string };
+          const entry = await this.orchestrationStore.getQueueEntry(taskId);
+          if (entry?.requestedBySessionId && callerSessionId && callerSessionId !== entry.requestedBySessionId) {
+            return { ok: false, error: "queue.requeue callerSessionId must match the task's requesting session to revive user-stopped work" };
+          }
+          if (callerSessionId && callerSessionId === entry?.requestedBySessionId) {
+            // The requesting session itself asks to revive its stopped task:
+            // clear suppression and reset only this task's budgets.
+            await this.orchestrationStore.clearAutoResumeSuppressionForTask(taskId);
+          }
           return { ok: true, data: await this.orchestrationStore.requeuePaused(taskId) };
         }
         case "specweft.queue.cancel_active": {
@@ -662,50 +758,36 @@ export class OpencodeIntegration {
           return { ok: true, data: { approvalId: record.id, nonce: record.nonce, decision: record.decision } };
         }
         case "specweft.git.execute": {
-          const { approvalId, nonce, operation, cwd, extraArgs } = args as {
+          const { approvalId, nonce, operation, cwd } = args as {
             approvalId: string;
             nonce: string;
             operation: "commit" | "push" | "merge";
             cwd: string;
-            extraArgs?: ReadonlyArray<string>;
           };
-          const record = await this.approvalManager.consumeApproval(
+          const approval = this.approvalManager.getApproval(approvalId);
+          if (!approval) return { ok: false, error: `Approval ${approvalId} not found` };
+
+          const consumed = await this.approvalManager.consumeApproval(
             approvalId,
             nonce,
             {
-              taskId: "",
-              projectId: "",
-              agentSessionId: "",
+              taskId: approval.taskId,
+              projectId: approval.projectId,
+              agentSessionId: approval.agentSessionId,
               operation: `git.${operation}`,
-              target: cwd,
+              target: approval.target,
+              arguments: approval.arguments,
+              workingDirectory: cwd,
+              contentSha256: approval.contentSha256,
+              expectedTargetState: approval.expectedTargetState,
+              policyVersion: approval.policyVersion,
             },
           );
-          if (!record.ok) return { ok: false, error: record.reason };
+          if (!consumed.ok) return { ok: false, error: consumed.reason };
 
-          const r = record.record;
-          // Re-bind with actual record values.
-          const binding = await this.approvalManager.consumeApproval(
-            r.id,
-            r.nonce,
-            {
-              taskId: r.taskId,
-              projectId: r.projectId,
-              agentSessionId: r.agentSessionId,
-              operation: r.operation,
-              target: r.target,
-            },
-          );
-          if (!binding.ok) return { ok: false, error: binding.reason };
+          const r = consumed.record;
 
-          let gitArgs: string[];
-          if (operation === "commit") {
-            gitArgs = ["commit", "-m", ...(r.arguments as string[])];
-          } else if (operation === "push") {
-            gitArgs = ["push", ...(r.arguments as string[])];
-          } else {
-            gitArgs = ["merge", ...(r.arguments as string[])];
-          }
-          if (extraArgs) gitArgs.push(...extraArgs);
+          const gitArgs = [operation, ...(r.arguments as string[])];
 
           const result = await this.gitService.run(operation as any, gitArgs, cwd);
           return {

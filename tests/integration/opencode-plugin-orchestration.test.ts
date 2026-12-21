@@ -96,7 +96,7 @@ describe("OpenCode persistent orchestration hooks", () => {
     }
   });
 
-  it("automatically pauses, requeues and nudges the same task after an execution ends", async () => {
+  it("automatically pauses a directly claimed task after an execution ends without requeueing it", async () => {
     const h = harness();
     const dispose = await (plugin as any).setup(h.ctx);
     try {
@@ -104,26 +104,67 @@ describe("OpenCode persistent orchestration hooks", () => {
       await h.hooks.get("prompt")!(prompt("Recoverable task", "m1"));
       await h.hooks.get("context")!(context());
       const queued = await h.store.listQueue({ projectId: "plugin-project" });
-      const oldLock = await h.store.getLockStatus("plugin-project");
 
       h.emit({ type: "session.execution.started", data: { sessionID: "session-a" } });
       h.emit({ type: "session.execution.succeeded", data: { sessionID: "session-a" } });
       await new Promise((resolve) => setTimeout(resolve, 100));
 
-      expect((await h.store.getQueueEntry(queued[0].taskId))?.status).toBe("queued");
+      // A directly claimed task has no counted auto-resume attempts, so a
+      // succeeded turn does not requeue it: it stays paused with no nudge.
+      expect((await h.store.getQueueEntry(queued[0].taskId))?.status).toBe("paused");
       expect(await h.store.getLockStatus("plugin-project")).toBeUndefined();
-      expect(h.ctx.session.prompt).toHaveBeenCalledWith({
+      expect(h.ctx.session.prompt).not.toHaveBeenCalledWith({
         sessionID: "session-a", text: `/specweft-resume ${queued[0].taskId}`,
       });
+    } finally {
+      await dispose();
+    }
+  });
 
-      const resumedPrompt = prompt(`/specweft-resume ${queued[0].taskId}`, "resume");
-      await h.hooks.get("prompt")!(resumedPrompt);
-      const resumed = context();
-      await h.hooks.get("context")!(resumed);
-      const newLock = await h.store.getLockStatus("plugin-project");
-      expect(newLock?.token).not.toBe(oldLock?.token);
-      expect(resumed.tools.write).toBeUndefined();
-      expect((await h.store.getCheckpoint(queued[0].taskId))?.status).toBe("paused");
+  it("automatically starts the next FIFO task after the active task is verified complete", async () => {
+    const h = harness();
+    const dispose = await (plugin as any).setup(h.ctx);
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      await h.hooks.get("prompt")!(prompt("Complete task A", "task-a"));
+      await h.hooks.get("context")!(context());
+      const first = (await h.store.listQueue({ projectId: "plugin-project" }))[0];
+      const firstLock = await h.store.getLockStatus("plugin-project");
+      expect(firstLock?.taskId).toBe(first.taskId);
+
+      const secondPrompt = prompt("Run task B next", "task-b");
+      secondPrompt.sessionID = "session-b";
+      await h.hooks.get("prompt")!(secondPrompt);
+      const queued = await h.store.listQueue({ projectId: "plugin-project" });
+      expect(queued.map((entry) => entry.status)).toEqual(["active", "queued"]);
+
+      h.emit({ type: "session.execution.started", data: { sessionID: "session-a" } });
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      await h.store.release({
+        projectId: "plugin-project",
+        taskId: first.taskId,
+        ownerSessionId: "session-a",
+        lockToken: firstLock!.token,
+        outcome: "completed",
+      });
+      h.emit({ type: "session.execution.succeeded", data: { sessionID: "session-a" } });
+      await new Promise((resolve) => setTimeout(resolve, 100));
+
+      expect(await h.store.getLockStatus("plugin-project")).toBeUndefined();
+      expect(h.ctx.session.prompt).toHaveBeenCalledWith({
+        sessionID: "session-b", text: `/specweft-resume ${queued[1].taskId}`,
+      });
+
+      const nextPrompt = prompt(`/specweft-resume ${queued[1].taskId}`, "resume-task-b");
+      nextPrompt.sessionID = "session-b";
+      await h.hooks.get("prompt")!(nextPrompt);
+      const nextContext = context();
+      nextContext.sessionID = "session-b";
+      await h.hooks.get("context")!(nextContext);
+      const nextLock = await h.store.getLockStatus("plugin-project");
+      expect(nextLock?.taskId).toBe(queued[1].taskId);
+      expect((await h.store.getQueueEntry(first.taskId))?.status).toBe("completed");
+      expect((await h.store.getQueueEntry(queued[1].taskId))?.status).toBe("active");
     } finally {
       await dispose();
     }

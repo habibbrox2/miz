@@ -22,7 +22,7 @@ export interface RecoveryOptions {
 export interface RecoveredTask {
   task: TaskImport;
   previousStatus: string;
-  action: "requeued-for-resume" | "queued" | "left-for-review";
+  action: "requeued-for-resume" | "queued" | "left-for-review" | "left-paused-suppressed";
 }
 
 export class TaskRecovery {
@@ -71,8 +71,13 @@ export class TaskRecovery {
         if (entry.status === "paused") {
           const checkpoint = await this.orchestrationStore.getCheckpoint(task.id);
           if (checkpoint) {
-            await this.orchestrationStore.requeuePaused(task.id);
-            action = "requeued-for-resume";
+            try {
+              const requeued = await this.orchestrationStore.requeuePaused(task.id);
+              action = requeued.status === "queued" ? "requeued-for-resume" : "left-paused-suppressed";
+            } catch {
+              // User-stopped session: leave paused rather than resurrecting it.
+              action = "left-paused-suppressed";
+            }
           }
         } else if (entry.status === "queued") {
           action = "queued";

@@ -8,6 +8,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { execFileSync } from "node:child_process";
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { SqlPersistence } from "../../../src/core/persistence.js";
 import { EventHandler } from "../../../src/core/event-handler.js";
@@ -420,5 +421,101 @@ describe("OpenCode MCP integration", () => {
       cwd: process.cwd(),
     });
     expect(result.ok).toBe(false);
+  });
+
+  it("git execute commits an approved operation once", async () => {
+    const repo = fs.mkdtempSync(path.join(os.tmpdir(), "specweft-git-commit-"));
+    try {
+      execFileSync("git", ["init"], { cwd: repo });
+      execFileSync("git", ["config", "user.email", "test@example.com"], { cwd: repo });
+      execFileSync("git", ["config", "user.name", "Test User"], { cwd: repo });
+      fs.writeFileSync(path.join(repo, "file.txt"), "hello");
+      execFileSync("git", ["add", "file.txt"], { cwd: repo });
+
+      const request = await integration.callTool("specweft.git.request_commit", {
+        cwd: repo,
+        message: "approved commit",
+        taskId: "task_1",
+        userId: "user_1",
+        sessionId: "sess_1",
+      });
+      expect(request.ok).toBe(true);
+      const approvalId = (request.data as { approvalId: string }).approvalId;
+      const nonce = (request.data as { nonce: string }).nonce;
+
+      const approved = await integration.callTool("specweft.decide_approval", {
+        approvalId,
+        decision: "approved",
+        decidedBy: "user_1",
+      });
+      expect(approved.ok).toBe(true);
+
+      const executed = await integration.callTool("specweft.git.execute", {
+        approvalId,
+        nonce,
+        operation: "commit",
+        cwd: repo,
+      });
+      expect(executed.ok).toBe(true);
+      const log = execFileSync("git", ["log", "--oneline"], { cwd: repo, encoding: "utf8" });
+      expect(log).toContain("approved commit");
+
+      const replay = await integration.callTool("specweft.git.execute", {
+        approvalId,
+        nonce,
+        operation: "commit",
+        cwd: repo,
+      });
+      expect(replay.ok).toBe(false);
+    } finally {
+      fs.rmSync(repo, { recursive: true, force: true });
+    }
+  });
+
+  it("git execute merges an approved branch", async () => {
+    const repo = fs.mkdtempSync(path.join(os.tmpdir(), "specweft-git-merge-"));
+    try {
+      execFileSync("git", ["init"], { cwd: repo });
+      execFileSync("git", ["config", "user.email", "test@example.com"], { cwd: repo });
+      execFileSync("git", ["config", "user.name", "Test User"], { cwd: repo });
+      fs.writeFileSync(path.join(repo, "base.txt"), "base");
+      execFileSync("git", ["add", "base.txt"], { cwd: repo });
+      execFileSync("git", ["commit", "-m", "initial"], { cwd: repo });
+      execFileSync("git", ["checkout", "-b", "feature"], { cwd: repo });
+      fs.writeFileSync(path.join(repo, "feature.txt"), "feature");
+      execFileSync("git", ["add", "feature.txt"], { cwd: repo });
+      execFileSync("git", ["commit", "-m", "feature work"], { cwd: repo });
+      execFileSync("git", ["checkout", "master"], { cwd: repo });
+
+      const request = await integration.callTool("specweft.git.request_merge", {
+        cwd: repo,
+        branch: "feature",
+        taskId: "task_1",
+        userId: "user_1",
+        sessionId: "sess_1",
+      });
+      expect(request.ok).toBe(true);
+      const approvalId = (request.data as { approvalId: string }).approvalId;
+      const nonce = (request.data as { nonce: string }).nonce;
+
+      const approved = await integration.callTool("specweft.decide_approval", {
+        approvalId,
+        decision: "approved",
+        decidedBy: "user_1",
+      });
+      expect(approved.ok).toBe(true);
+
+      const executed = await integration.callTool("specweft.git.execute", {
+        approvalId,
+        nonce,
+        operation: "merge",
+        cwd: repo,
+      });
+      expect(executed.ok).toBe(true);
+      const log = execFileSync("git", ["log", "--oneline"], { cwd: repo, encoding: "utf8" });
+      expect(log).toContain("feature work");
+    } finally {
+      fs.rmSync(repo, { recursive: true, force: true });
+    }
   });
 });

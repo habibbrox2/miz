@@ -9,6 +9,9 @@ import {
 
 const MUTATING_ACTION = /(^|[\s./:_-])(write|edit|patch|bash|shell|terminal|execute)([\s./:_-]|$)/i;
 const MUTATING_TOOL = /(write|edit|patch|bash|shell|terminal|apply.?patch)/i;
+// Consecutive automatic re-deliveries of the same task after its turn ends
+// without an explicit release. Bounded so a finished/blocked turn cannot loop.
+const MAX_AUTO_RESUME_ATTEMPTS = 3;
 
 function projectIdFor(ctx: OpenCodePluginContext): string {
   const id = ctx.location?.project?.id;
@@ -33,9 +36,9 @@ export default Plugin.define({
     const store = new TaskOrchestrationStore({
       statePath: defaultOrchestrationStatePath(),
       defaultLeaseMs: 5 * 60_000,
-    });
-
-    const enqueuePrompt = async (event: any, rawText: string) => {
+         });
+ 
+     const enqueuePrompt = async (event: any, rawText: string) => {
       const taskId = `${event.sessionID}:${event.messageID || randomUUID()}`;
       const entry = await store.enqueue({
         taskId,
@@ -92,7 +95,22 @@ finish that task first and then continue claiming FIFO tasks.`;
           ...event.metadata,
           specweftResume: { projectId, taskId: resumeMatch[1] },
         };
-        event.prompt.text = entry && entry.status === "queued"
+        // A user-stopped session must not be resurrected by an in-flight
+        // automatic prompt. A paused (e.g. budget-exhausted) task owned by
+        // this session may be revived by an explicit resume request.
+        const suppressed = await store.isAutoResumeSuppressed(event.sessionID);
+        let resumable = false;
+        if (entry && !suppressed && entry.requestedBySessionId === event.sessionID) {
+          if (entry.status === "queued") {
+            resumable = true;
+          } else if (entry.status === "paused") {
+            await store.clearAutoResumeSuppression(event.sessionID);
+            await store.requeuePaused(entry.taskId);
+            resumable = (await store.getQueueEntry(entry.taskId))?.status === "queued";
+          }
+          if (resumable) await store.markAutoResumeEligible(entry.taskId);
+        }
+        event.prompt.text = resumable && entry
           ? `[SPECWEFT AUTOMATIC RESUME]
 Task ID: ${entry.taskId}
 Queue sequence: ${entry.sequence}
@@ -102,7 +120,7 @@ Resume this exact queued task from its verified checkpoint. Do not start any lat
 The SpecWeft context hook will acquire the FIFO execution lease. Reconcile the checkpoint
 and current Git diff before editing, and acknowledge any pending model-switch checkpoint.`
           : `[SPECWEFT RESUME NOTICE]
-Task ${resumeMatch[1]} is no longer queued. Inspect the current project queue and active lock; do not start duplicate work.`;
+Task ${resumeMatch[1]} is not resumable right now (not queued, owned by another session, or auto-resume was stopped by the user in this session). Inspect the current project queue and active lock; do not start duplicate work. Sending a new user prompt re-enables auto-resume for this session.`;
         return;
       }
 
@@ -116,18 +134,32 @@ Task ${resumeMatch[1]} is no longer queued. Inspect the current project queue an
         return;
       }
 
-      if (/^\/cancel-active(?:\s|$)/i.test(rawText)) {
-        if (!activeLock || activeLock.ownerSessionId !== event.sessionID) {
-          throw new Error("Only the active task's owning session can explicitly cancel it.");
+      if (/^\/(?:cancel-active|specweft-stop)(?:\s|$)/i.test(rawText)) {
+        const replacement = rawText.replace(/^\/(?:cancel-active|specweft-stop)\s*/i, "").trim();
+        // Stopping must also stop the automatic resume timer from restarting
+        // this session's work, whatever stage the task is in.
+        await store.suppressAutoResumeForSession(event.sessionID);
+        if (activeLock && activeLock.ownerSessionId === event.sessionID) {
+          await store.cancelActiveTask({
+            projectId,
+            taskId: activeLock.taskId,
+            ownerSessionId: event.sessionID,
+            lockToken: activeLock.token,
+          });
+        } else {
+          const queued = (await store.listQueue({ projectId, status: "queued" }))
+            .filter((entry) => entry.requestedBySessionId === event.sessionID);
+          const paused = queued.length === 0
+            ? (await store.listQueue({ projectId, status: "paused" }))
+              .filter((entry) => entry.requestedBySessionId === event.sessionID)
+            : [];
+          if (queued.length === 0 && paused.length === 0) {
+            throw new Error("No active or queued SpecWeft task for this session to stop.");
+          }
+          for (const entry of [...queued, ...paused]) await store.cancelQueuedTask(entry.taskId);
         }
-        await store.cancelActiveTask({
-          projectId,
-          taskId: activeLock.taskId,
-          ownerSessionId: event.sessionID,
-          lockToken: activeLock.token,
-        });
-        const replacement = rawText.replace(/^\/cancel-active\s*/i, "").trim();
         if (replacement) {
+          await store.clearAutoResumeSuppression(event.sessionID);
           await enqueuePrompt(event, replacement);
         } else {
           event.prompt.text = `${event.prompt.text}
@@ -148,6 +180,9 @@ Task ${resumeMatch[1]} is no longer queued. Inspect the current project queue an
       // Every user request enters the durable FIFO, including the first task
       // in an idle project. Otherwise the first prompt would bypass the lock.
       if (requestText.length > 0) {
+        // A real user prompt is the signal to re-enable auto-resume for this
+        // session (e.g. after the user stopped the previous run).
+        await store.clearAutoResumeSuppression(event.sessionID);
         await enqueuePrompt(event, requestText);
       }
     });
@@ -158,16 +193,24 @@ Task ${resumeMatch[1]} is no longer queued. Inspect the current project queue an
 
       if (!lock || Date.parse(lock.expiresAt) <= Date.now()) {
         const pending = await store.listQueue({ projectId, status: "queued" });
-        const next = pending[0];
+        // First eligible task: user-stopped sessions are skipped, matching
+        // claimNext, so a stopped head cannot block or hijack this claim.
+        let next;
+        for (const candidate of pending) {
+          if (candidate.requestedBySessionId && await store.isAutoResumeSuppressed(candidate.requestedBySessionId)) continue;
+          if ((await store.getAutoResumeAttempts(candidate.taskId)) >= MAX_AUTO_RESUME_ATTEMPTS) continue;
+          next = candidate;
+          break;
+        }
         if (next?.requestedBySessionId === sessionID) {
           const claimed = await store.claimNext({
             projectId,
             ownerSessionId: sessionID,
             ownerPid: process.pid,
             leaseMs: 5 * 60_000,
+            maxAutoResumeAttempts: MAX_AUTO_RESUME_ATTEMPTS,
           });
           lock = claimed?.lock ?? await store.getLockStatus(projectId);
-          if (claimed) nudgedTasks.delete(claimed.entry.taskId);
         }
       }
 
@@ -260,7 +303,7 @@ Task ${resumeMatch[1]} is no longer queued. Inspect the current project queue an
           "If claim_next returns no task because another session owns the lease, wait with waitMs instead of editing.",
           "Checkpoint after meaningful milestones. SpecWeft automatically detects OpenCode model/provider changes and marks the active checkpoint switch-pending. The replacement model must read the checkpoint and current diff, then call specweft.queue.resume_ack with the exact checkpoint hash before any edit.",
           "Keep the lease alive with specweft.queue.heartbeat. Complete through specweft.queue.release only after tests and verification.",
-          "New user prompts during an active task are queued automatically. Prefix a clarification with /steer to deliver it to the active task; use /cancel-active for explicit cancellation.",
+          "New user prompts during an active task are queued automatically. Prefix a clarification with /steer to deliver it to the active task; use /cancel-active (alias /specweft-stop) to stop and cancel the active or next queued task. Pressing Stop also pauses the task and disables auto-resume for this session until the next real user prompt.",
           ownsLease && resumeAcknowledged
             ? `This session owns active task ${lock!.taskId}; the project write lease is valid. Checkpoint hash: ${checkpoint?.integritySha256 ?? "not yet created"}.`
             : ownsLease && checkpoint
@@ -290,7 +333,6 @@ Task ${resumeMatch[1]} is no longer queued. Inspect the current project queue an
     });
 
     const runningSessions = new Set<string>();
-    const nudgedTasks = new Set<string>();
 
     const nudgeNextQueuedTask = async () => {
       await store.recoverExpiredLeases();
@@ -299,23 +341,27 @@ Task ${resumeMatch[1]} is no longer queued. Inspect the current project queue an
       // the owner process is still alive or its liveness is ambiguous.
       if (lock) return;
 
-      const next = (await store.listQueue({ projectId, status: "queued" }))[0];
-      if (
-        !next?.requestedBySessionId ||
-        nudgedTasks.has(next.taskId) ||
-        runningSessions.has(next.requestedBySessionId)
-      ) return;
-
-      nudgedTasks.add(next.taskId);
-      try {
-        // OpenCode V2 prompt() routes through the admission hook; the reserved
-        // /specweft-resume prefix bypasses task creation and preserves FIFO ID.
-        await ctx.session.prompt({
-          sessionID: next.requestedBySessionId,
-          text: `/specweft-resume ${next.taskId}`,
-        });
-      } catch {
-        nudgedTasks.delete(next.taskId);
+      // Try candidates in FIFO order, skipping running sessions and tasks
+      // whose session the user stopped; a stopped/exhausted head must not
+      // block later sessions' tasks.
+      const candidates = await store.listQueue({ projectId, status: "queued" });
+      for (const next of candidates) {
+        if (!next.requestedBySessionId || runningSessions.has(next.requestedBySessionId)) continue;
+        if (await store.isAutoResumeSuppressed(next.requestedBySessionId)) continue;
+        if ((await store.getAutoResumeAttempts(next.taskId)) >= MAX_AUTO_RESUME_ATTEMPTS) continue;
+        await store.incrementAutoResumeAttempts(next.taskId);
+        try {
+          await ctx.session.prompt({
+            sessionID: next.requestedBySessionId,
+            text: `/specweft-resume ${next.taskId}`,
+          });
+          if (await store.getAutoResumeAttempts(next.taskId) >= MAX_AUTO_RESUME_ATTEMPTS) {
+            await store.pauseQueuedTask(next.taskId);
+          }
+          break;
+        } catch {
+          // Delivery failure: leave the attempt counted; the task stays queued.
+        }
       }
     };
 
@@ -363,11 +409,22 @@ Task ${resumeMatch[1]} is no longer queued. Inspect the current project queue an
           }
 
           runningSessions.delete(sessionID);
+          // The user pressing Stop surfaces as "interrupted"; a deleted or
+          // failed execution likewise must not be resurrected automatically.
+          // Suppress first so an in-flight nudge in any plugin process loses
+          // the race against the stop.
           const lock = await store.getLockStatus(projectId);
+          const ownsLock = lock?.ownerSessionId === sessionID;
+          const userStopped = event.type === "session.execution.interrupted" ||
+            event.type === "session.deleted" ||
+            (event.type === "session.execution.failed" && ownsLock);
+          if (userStopped) {
+            await store.suppressAutoResumeForSession(sessionID);
+          }
           if (lock?.ownerSessionId === sessionID) {
             try {
               // A finished turn without an explicit verified completion is
-              // paused and requeued; it is never silently marked complete.
+              // paused; it is never silently marked complete.
               await store.release({
                 projectId,
                 taskId: lock.taskId,
@@ -375,15 +432,34 @@ Task ${resumeMatch[1]} is no longer queued. Inspect the current project queue an
                 lockToken: lock.token,
                 outcome: "paused",
               });
-              const entry = await store.getQueueEntry(lock.taskId);
-              if (entry?.status === "paused") await store.requeuePaused(lock.taskId);
+              // Only a cleanly succeeded turn may auto-resume the same task,
+              // and only a bounded number of times. Interrupted/failed/deleted
+              // tasks stay paused (not queued) so the timer cannot retry them.
+              if (event.type === "session.execution.succeeded") {
+                const attempts = await store.getAutoResumeAttempts(lock.taskId);
+                const entry = await store.getQueueEntry(lock.taskId);
+                if (entry?.status === "paused" && await store.isAutoResumeEligible(lock.taskId) &&
+                  attempts < MAX_AUTO_RESUME_ATTEMPTS &&
+                  !(await store.isAutoResumeSuppressed(sessionID))) {
+                  await store.requeuePaused(lock.taskId);
+                }
+              }
             } catch {
               // Expired-but-live owners remain blocked; dead owners recover on the timer.
             }
           }
 
-          nudgedTasks.clear();
-          await nudgeNextQueuedTask();
+          if (event.type === "session.deleted") {
+            // A deleted session can never receive prompts again: park its
+            // queued tasks instead of retrying a dead session forever.
+            for (const entry of await store.listQueue({ projectId, status: "queued" })) {
+              if (entry.requestedBySessionId === sessionID) await store.pauseQueuedTask(entry.taskId);
+            }
+          }
+          // Acknowledgement suppresses duplicate delivery only for this run.
+          // Once that execution ends, a paused/requeued task may be delivered again
+          // unless the user stopped it (suppressed above) or the budget is spent.
+          if (!userStopped) await nudgeNextQueuedTask();
         }
       } catch {
         // The event stream is volatile; the lease timer remains the recovery path.
