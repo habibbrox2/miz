@@ -1,8 +1,8 @@
 {
-    "name": "specweft",
+    "name": "made-in-zinjira",
     "version": "0.1.0",
     "private": true,
-    "description": "SpecWeft â€” AI Development Blueprint & Orchestration System (local-first, free-first)",
+    "description": "Made in Zinjira — AI Development Blueprint & Orchestration System (local-first, free-first) by MIZ Bangladesh Labs",
     "packageManager": "pnpm@9.12.0",
     "scripts": {
         "build": "tsc",
@@ -28,6 +28,7 @@
         "vitest": "^2.1.8"
     },
     "bin": {
-        "specweft": "dist/src/core/orchestrator.js"
+        "specweft": "dist/src/core/orchestrator.js",
+        "made-in-zinjira": "dist/src/core/orchestrator.js"
     }
 }

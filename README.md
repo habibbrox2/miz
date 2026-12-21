@@ -1,6 +1,8 @@
-# SpecWeft
+# SpecWeft (Made in Zinjira)
 
 **AI Development Blueprint & Orchestration System**
+
+Official brand: **MIZ Bangladesh Labs** — Built in Bangladesh. Open to the World.
 
 > Plan. Build. Verify. Deliver.
 
