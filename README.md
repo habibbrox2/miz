@@ -60,6 +60,8 @@ SpecWeft is a local-first, free-first development control system that turns soft
 18. [Test report](docs/test-report.md)
 19. [Release notes](docs/release-notes.md)
 20. [Known limitations](docs/known-limitations.md)
+21. [Publishing guide](docs/publishing.md)
+22. [GitHub Pages deployment guide](docs/github-pages-deployment.md)
 
 ## Intro agent short prompt
 
