@@ -1,9 +1,23 @@
 {
     "name": "made-in-zinjira",
     "version": "0.1.0",
-    "private": true,
+    "private": false,
     "description": "Made in Zinjira — AI Development Blueprint & Orchestration System (local-first, free-first) by MIZ Bangladesh Labs",
     "packageManager": "pnpm@9.12.0",
+    "files": [
+        "dist/src/agents",
+        "dist/src/blueprint",
+        "dist/src/core",
+        "dist/src/dashboard",
+        "dist/src/mcp",
+        "dist/src/security",
+        "dist/src/types",
+        "dist/src/verification",
+        "dist/src/workspace",
+        "README.md",
+        "README.bn.md",
+        "LICENSE"
+    ],
     "scripts": {
         "build": "tsc",
         "dev": "tsx src/core/orchestrator.ts",
@@ -28,7 +42,7 @@
         "vitest": "^2.1.8"
     },
     "bin": {
-        "specweft": "dist/src/core/orchestrator.js",
-        "made-in-zinjira": "dist/src/core/orchestrator.js"
+        "specweft": "dist/src/mcp/server.js",
+        "made-in-zinjira": "dist/src/mcp/server.js"
     }
 }

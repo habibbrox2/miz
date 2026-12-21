@@ -14,7 +14,7 @@ import { GitService } from "../core/git-service.js";
 import { ApprovalManager } from "../security/approval-manager.js";
 import { probeIsolation } from "../security/isolation-probe.js";
 import { TaskOrchestrationStore, type CheckpointInput, type QueueStatus } from "../core/task-orchestration-store.js";
-import { DeepSeekHarnessBridge, type DshTaskDelegation } from "../deepseek-harness-bridge.js";
+import type { DeepSeekHarnessBridge, DshTaskDelegation } from "../deepseek-harness-bridge.js";
 import { ALL_STATES } from "../core/state-machine.js";
 import type { TaskImport } from "../core/persistence.js";
 
@@ -59,8 +59,15 @@ export class OpencodeIntegration {
     this.orchestrationStore = deps.orchestrationStore;
   }
 
-  private getDshBridge(): DeepSeekHarnessBridge {
-    this.dshBridge ??= new DeepSeekHarnessBridge({
+  private async getDshBridge(): Promise<DeepSeekHarnessBridge> {
+    if (this.dshBridge) return this.dshBridge;
+    let module: typeof import("../deepseek-harness-bridge.js");
+    try {
+      module = await import("../deepseek-harness-bridge.js");
+    } catch {
+      throw new Error("DeepSeek Harness integration is not available in this package build");
+    }
+    this.dshBridge = new module.DeepSeekHarnessBridge({
       config: {},
       orchestrationStore: this.orchestrationStore,
       approvalManager: this.approvalManager,
@@ -583,7 +590,8 @@ export class OpencodeIntegration {
         }
         case "made-in-zinjira.dsh.status": {
           const { projectId } = args as { projectId?: string };
-          return { ok: true, data: await this.getDshBridge().getStatus(projectId) };
+          const bridge = await this.getDshBridge();
+          return { ok: true, data: await bridge.getStatus(projectId) };
         }
         case "made-in-zinjira.dsh.execute": {
           const input = args as {
@@ -604,15 +612,18 @@ export class OpencodeIntegration {
             ...(input.approvalId ? { approvalId: input.approvalId } : {}),
             ...(input.userId ? { userId: input.userId } : {}),
           };
-          return { ok: true, data: await this.getDshBridge().executeTask(delegation) };
+          const bridge = await this.getDshBridge();
+          return { ok: true, data: await bridge.executeTask(delegation) };
         }
         case "made-in-zinjira.dsh.cancel": {
           const { taskId } = args as { taskId: string };
-          return { ok: true, data: { cancelled: this.getDshBridge().cancelTask(taskId) } };
+          const bridge = await this.getDshBridge();
+          return { ok: true, data: { cancelled: bridge.cancelTask(taskId) } };
         }
         case "made-in-zinjira.dsh.get_result": {
           const { taskId } = args as { taskId: string };
-          return { ok: true, data: this.getDshBridge().getResult(taskId) ?? { found: false } };
+          const bridge = await this.getDshBridge();
+          return { ok: true, data: bridge.getResult(taskId) ?? { found: false } };
         }
         case "made-in-zinjira.queue.lock_status": {
           if (!this.orchestrationStore) return { ok: false, error: "Persistent orchestration store is not configured" };
