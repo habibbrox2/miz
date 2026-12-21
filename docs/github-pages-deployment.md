@@ -63,8 +63,8 @@ If environment protection rules exist for `github-pages`, open the run and click
 
 1. Wait for the workflow to finish with a green check. The **Deploy static website** job shows the `page_url`.
 2. Open the site URL:
-   - Before the planned owner/repo rename: `https://habibbrox2.github.io/specweft/`
-   - After the planned rename: `https://miz-bangladesh-labs.github.io/made-in-zinjira/`
+   - Current URL: `https://habibbrox2.github.io/made-in-zinjira/` (repository `habibbrox2/made-in-zinjira`)
+   - After the planned owner rename to the `miz-bangladesh-labs` organization: `https://miz-bangladesh-labs.github.io/made-in-zinjira/`
 3. Check these pages and links:
    - `/` (home)
    - `/about.html`

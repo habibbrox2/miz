@@ -2,7 +2,7 @@
 
 ## Repository
 
-- Remote: https://github.com/habibbrox2/specweft
+- Remote: https://github.com/habibbrox2/made-in-zinjira (renamed from `habibbrox2/specweft`)
 - Branch: main (at a91b55a)
 - Feature branch: feat/miz-bangladesh-labs-brand-ecosystem
 
