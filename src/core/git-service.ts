@@ -1,5 +1,5 @@
 /**
- * SpecWeft Git service.
+ * Made in Zinjira Git service.
  *
  * Wraps the `git` CLI via argument arrays (never shell concatenation), capturing
  * exit code, bounded stdout/stderr, and duration. All operations run inside the

@@ -1,5 +1,5 @@
 /**
- * SpecWeft core task types.
+ * Made in Zinjira core task types.
  *
  * Shared, schema-free type definitions for tasks, projects, and agent sessions.
  * These are the canonical domain types used by the orchestrator, adapters,
@@ -69,7 +69,7 @@ export interface AgentSession {
   readonly agent: "opencode" | "codex" | "claude";
   readonly executablePath: string;
   readonly version?: string;
-  /** Native session/thread ID returned by the selected CLI (distinct from SpecWeft id). */
+  /** Native session/thread ID returned by the selected CLI (distinct from Made in Zinjira id). */
   readonly nativeSessionId?: string;
   readonly cwd: string;
   readonly startedAt?: string;

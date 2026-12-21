@@ -1,5 +1,5 @@
 /**
- * SpecWeft MCP integration types.
+ * Made in Zinjira MCP integration types.
  */
 
 export interface ToolHandlerResult {

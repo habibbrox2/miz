@@ -1,5 +1,5 @@
 /**
- * SpecWeft host-native command execution.
+ * Made in Zinjira host-native command execution.
  *
  * Commands run directly on the current host under the current user's account.
  * This deliberately does NOT create a Windows Sandbox, VM, restricted token,

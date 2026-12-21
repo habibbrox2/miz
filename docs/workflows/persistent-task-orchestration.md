@@ -46,7 +46,7 @@ When OpenCode's context hook detects a different provider/model during an active
 
 1. Reads the checkpoint and current Git diff.
 2. Confirms completed steps, remaining steps, changed files, tests, and the exact next action.
-3. Calls `specweft.queue.resume_ack` with the checkpoint's exact SHA-256 hash.
+3. Calls `made-in-zinjira.queue.resume_ack` with the checkpoint's exact SHA-256 hash.
 
 Do not manually delete or edit the orchestration state file to bypass this guard.
 

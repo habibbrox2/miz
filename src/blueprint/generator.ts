@@ -1,5 +1,5 @@
 /**
- * SpecWeft blueprint generator and markdown renderer.
+ * Made in Zinjira blueprint generator and markdown renderer.
  *
  * Generates machine-readable blueprints validated against BlueprintSchema,
  * computes deterministic content hashes, and renders blueprint.md per
@@ -78,7 +78,7 @@ export function generateBlueprint(input: GenerateBlueprintInput): {
     ],
     architecture:
       input.architecture ??
-      `SpecWeft task classification=${input.task.classification}; OpenCode primary implementer with brokered approvals.`,
+      `Made in Zinjira task classification=${input.task.classification}; OpenCode primary implementer with brokered approvals.`,
     filesExpectedToChange:
       input.filesExpectedToChange && input.filesExpectedToChange.length > 0
         ? input.filesExpectedToChange

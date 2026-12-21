@@ -1,5 +1,5 @@
 /**
- * Unit tests for the SpecWeft approval manager.
+ * Unit tests for the Made in Zinjira approval manager.
  *
  * Covers create, decide, consume (single-use), expire, cancel, binding validation,
  * expiry, and nonce mismatch.

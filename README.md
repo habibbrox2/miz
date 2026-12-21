@@ -67,17 +67,17 @@ Use these concise prompts to interact with SpecWeft agents:
 
 **OpenCode implementation** (primary):
 ```
-/specweft implement <task description>
+/made-in-zinjira implement <task description>
 ```
 
 **Codex planner** (one-shot, spec only):
 ```
-/specweft plan <task description>
+/made-in-zinjira plan <task description>
 ```
 
 **Claude reviewer** (optional, diff-only):
 ```
-/specweft review <task ID>
+/made-in-zinjira review <task ID>
 ```
 
 Follow AGENTS.md for role rules, planner limits, and approval requirements.

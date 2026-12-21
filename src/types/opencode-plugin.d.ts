@@ -1,6 +1,6 @@
 /**
  * OpenCode injects @opencode/plugin into the plugin runtime.
- * This minimal declaration keeps SpecWeft's source type-checkable without
+ * This minimal declaration keeps Made in Zinjira's source type-checkable without
  * adding a runtime dependency or mutating the user's shared node_modules.
  */
 declare module "@opencode/plugin" {

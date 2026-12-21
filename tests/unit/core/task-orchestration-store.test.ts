@@ -13,7 +13,7 @@ function createStore(options: {
   now?: () => number;
   isProcessAlive?: (pid: number) => boolean;
 } = {}) {
-  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "specweft-orchestration-"));
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "made-in-zinjira-orchestration-"));
   temporaryDirectories.push(directory);
   return new TaskOrchestrationStore({
     statePath: path.join(directory, "orchestration.json"),

@@ -1,5 +1,5 @@
 /**
- * Unit tests for the SpecWeft persistence layer (sql.js SQLite).
+ * Unit tests for the Made in Zinjira persistence layer (sql.js SQLite).
  *
  * Covers project/task/session/approval CRUD, export/load, and blueprint storage.
  */

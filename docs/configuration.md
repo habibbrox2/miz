@@ -52,9 +52,12 @@ pnpm run lint      # tsc --noEmit (type check)
 
 | Variable | Purpose | Default |
 |---|---|---|
-| `SPECWEFT_OPENCODE_PATH` | Path to the OpenCode executable | `opencode` (resolved via PATH) |
-| `SPECWEFT_CODEX_PATH` | Path to the Codex CLI executable | `codex` (resolved via PATH) |
-| `SPECWEFT_CLAUDE_PATH` | Path to the Claude Code CLI executable | `claude` (resolved via PATH) |
+| `MADE_IN_ZINJIRA_OPENCODE_PATH` | Path to the OpenCode executable | `opencode` (resolved via PATH) |
+| `MADE_IN_ZINJIRA_CODEX_PATH` | Path to the Codex CLI executable | `codex` (resolved via PATH) |
+| `MADE_IN_ZINJIRA_CLAUDE_PATH` | Path to the Claude Code CLI executable | `claude` (resolved via PATH) |
+
+Legacy variables `SPECWEFT_OPENCODE_PATH`, `SPECWEFT_CODEX_PATH`, and `SPECWEFT_CLAUDE_PATH` are still accepted when the new variable is unset.
+Agent child processes receive both `MADE_IN_ZINJIRA_TASK_ID` / `MADE_IN_ZINJIRA_AGENT_SESSION_ID` (plus `MADE_IN_ZINJIRA_AGENT_ROLE` for Codex and Claude) and the legacy `SPECWEFT_*` names.
 
 ## Policy engine defaults
 

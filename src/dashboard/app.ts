@@ -1,5 +1,5 @@
 /**
- * SpecWeft approval dashboard — HTTP application logic.
+ * Made in Zinjira approval dashboard — HTTP application logic.
  *
  * Loopback-only local UI for managing file-write and terminal approvals.
  * Per docs/architecture/security-model.md §7.F:
@@ -22,6 +22,11 @@ import {
   DEFAULT_SESSION_TTL_MS,
 } from "./auth.js";
 import type { ApprovalManager } from "../security/approval-manager.js";
+
+/** Current session cookie name. */
+const SESSION_COOKIE = "made-in-zinjira_session";
+/** Legacy Made in Zinjira cookie name, still accepted for existing sessions. */
+const LEGACY_SESSION_COOKIE = "specweft_session";
 
 export interface AuditEntry {
   timestamp: string;
@@ -169,21 +174,25 @@ export class DashboardApp {
   private getSessionCookie(req: http.IncomingMessage): string | undefined {
     const cookie = req.headers.cookie;
     if (!cookie) return undefined;
-    const match = cookie.match(/(?:^|;\s*)specweft_session=([^;]+)/);
-    return match ? match[1] : undefined;
+    for (const name of [SESSION_COOKIE, LEGACY_SESSION_COOKIE]) {
+      const match = cookie.match(new RegExp(`(?:^|;\\s*)${name}=([^;]+)`));
+      if (match) return match[1];
+    }
+    return undefined;
   }
 
   private setSessionCookie(res: http.ServerResponse, sessionId: string | null): void {
     if (sessionId) {
       res.setHeader(
         "Set-Cookie",
-        `specweft_session=${sessionId}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${DEFAULT_SESSION_TTL_MS / 1000}`,
+        `${SESSION_COOKIE}=${sessionId}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${DEFAULT_SESSION_TTL_MS / 1000}`,
       );
     } else {
-      res.setHeader(
-        "Set-Cookie",
-        "specweft_session=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0",
-      );
+      // Clear both the current cookie and the legacy cookie name.
+      res.setHeader("Set-Cookie", [
+        `${SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0`,
+        `${LEGACY_SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0`,
+      ]);
     }
   }
 
@@ -307,7 +316,7 @@ export class DashboardApp {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SpecWeft — Sign In</title>
+<title>Made in Zinjira — Sign In</title>
 <style>
   :root { --navy: #0f1a33; --cyan: #00d9ff; --violet: #8b5cf6; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -326,7 +335,7 @@ export class DashboardApp {
 </head>
 <body>
 <div class="card">
-  <h1>SpecWeft</h1>
+  <h1>Made in Zinjira</h1>
   <p>Sign in to manage approvals</p>
   ${err}
   <form method="POST" action="/login">
@@ -352,7 +361,7 @@ export class DashboardApp {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SpecWeft — Approvals</title>
+<title>Made in Zinjira — Approvals</title>
 <style>
   :root { --navy: #0f1a33; --cyan: #00d9ff; --blue: #3b82f6; --violet: #8b5cf6; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -387,7 +396,7 @@ export class DashboardApp {
 </head>
 <body>
 <div class="topbar">
-  <div class="brand">SpecWeft</div>
+  <div class="brand">Made in Zinjira</div>
   <div class="user">Signed in as <span>${escapeHtml(session.userId)}</span></div>
   <a href="/logout" class="logout">Sign Out</a>
 </div>
@@ -444,7 +453,7 @@ export class DashboardApp {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SpecWeft — Audit Log</title>
+<title>Made in Zinjira — Audit Log</title>
 <style>
   :root { --navy: #0f1a33; --cyan: #00d9ff; --violet: #8b5cf6; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -464,7 +473,7 @@ export class DashboardApp {
 </head>
 <body>
 <div class="topbar">
-  <div class="brand">SpecWeft</div>
+  <div class="brand">Made in Zinjira</div>
   <a href="/" class="back">← Back to Approvals</a>
 </div>
 <div class="container">

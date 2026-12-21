@@ -1,5 +1,5 @@
 /**
- * SpecWeft OpenCode session tracker.
+ * Made in Zinjira OpenCode session tracker.
  *
  * Wraps an OpenCodeAdapter start result into a durable session record that the
  * orchestrator can monitor and cancel. Does not perform file writes itself —

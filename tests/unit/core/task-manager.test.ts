@@ -1,5 +1,5 @@
 /**
- * Unit tests for the SpecWeft task manager.
+ * Unit tests for the Made in Zinjira task manager.
  *
  * Covers task creation, state transitions, invalid-transition rejection,
  * cancellation, failure, planner-invocation limits, and blueprint attachment.
@@ -74,7 +74,7 @@ describe("task manager", () => {
   });
 
   it("marks an active task CANCELLED only with the current execution fencing token", async () => {
-    const directory = fs.mkdtempSync(path.join(os.tmpdir(), "specweft-task-manager-cancel-"));
+    const directory = fs.mkdtempSync(path.join(os.tmpdir(), "made-in-zinjira-task-manager-cancel-"));
     try {
       const persistence = new SqlPersistence();
       await persistence.init();

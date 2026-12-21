@@ -1,5 +1,5 @@
 /**
- * Unit tests for the SpecWeft isolation capability probe.
+ * Unit tests for the Made in Zinjira isolation capability probe.
  *
  * Covers probe result structure, check availability, and recommendation logic.
  * Uses mocked execFileSync so no real system commands run.

@@ -11,7 +11,7 @@
 - OpenCode V2 context hook compares the selected provider/model with the active task checkpoint.
 - A change transitions the checkpoint to `switch-pending` while preserving the project lease and active Task ID.
 - Mutating tools are removed from the replacement model context; the independent permission hook also denies writes.
-- Resume requires the exact checkpoint SHA-256 through `specweft.queue.resume_ack`.
+- Resume requires the exact checkpoint SHA-256 through `made-in-zinjira.queue.resume_ack`.
 - Limitation: UI-level model switching in Codex/Claude or switching between separate CLI applications cannot be intercepted by the OpenCode plugin. Those transitions must use the MCP prepare/resume protocol and checkpoint reconstruction.
 
 ## Phase 6 — Agent adapters

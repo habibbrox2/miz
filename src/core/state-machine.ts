@@ -1,5 +1,5 @@
 /**
- * SpecWeft task state machine.
+ * Made in Zinjira task state machine.
  *
  * Implements the lifecycle states from docs/specifications/complete-mvp-implementation-master-instruction.md §6.B:
  *

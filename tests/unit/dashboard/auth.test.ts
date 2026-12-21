@@ -1,5 +1,5 @@
 /**
- * Unit tests for the SpecWeft dashboard auth/session store.
+ * Unit tests for the Made in Zinjira dashboard auth/session store.
  */
 
 import { describe, it, expect } from "vitest";
