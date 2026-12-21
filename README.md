@@ -4,6 +4,10 @@
 
 Official brand: **MIZ Bangladesh Labs** — Built in Bangladesh. Open to the World.
 
+Founder: Hr Habib (https://github.com/habibbrox2)
+
+Mission: Make intelligent software engineering accessible through open-source tools, autonomous AI agents, reusable engineering systems, and collaborative innovation.
+
 > Plan. Build. Verify. Deliver.
 
 SpecWeft is a local-first, free-first development control system that turns software tasks into precise, auditable implementation blueprints and coordinates coding agents through a controlled workflow.
