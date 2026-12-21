@@ -2,6 +2,6 @@
 
 - Use lowercase kebab-case.
 - Prefix ecosystem repos with `miz-` where useful.
-- Flagship project repository: `made-in-zinjira`.
+- Flagship project repository: `miz`.
 - Shared GitHub profile repository: `.github`.
 - Avoid vague or generic names.

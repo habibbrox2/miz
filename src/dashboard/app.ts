@@ -1,5 +1,5 @@
 /**
- * Made in Zinjira approval dashboard — HTTP application logic.
+ * MIZ approval dashboard — HTTP application logic.
  *
  * Loopback-only local UI for managing file-write and terminal approvals.
  * Per docs/architecture/security-model.md §7.F:
@@ -24,8 +24,10 @@ import {
 import type { ApprovalManager } from "../security/approval-manager.js";
 
 /** Current session cookie name. */
-const SESSION_COOKIE = "made-in-zinjira_session";
-/** Legacy Made in Zinjira cookie name, still accepted for existing sessions. */
+const SESSION_COOKIE = "miz_session";
+/** Legacy MIZ cookie name, still accepted for existing sessions. */
+const LEGACY_MIZ_SESSION_COOKIE = "made-in-zinjira_session";
+/** Legacy MIZ cookie name, still accepted for existing sessions. */
 const LEGACY_SESSION_COOKIE = "specweft_session";
 
 export interface AuditEntry {
@@ -174,7 +176,7 @@ export class DashboardApp {
   private getSessionCookie(req: http.IncomingMessage): string | undefined {
     const cookie = req.headers.cookie;
     if (!cookie) return undefined;
-    for (const name of [SESSION_COOKIE, LEGACY_SESSION_COOKIE]) {
+    for (const name of [SESSION_COOKIE, LEGACY_MIZ_SESSION_COOKIE, LEGACY_SESSION_COOKIE]) {
       const match = cookie.match(new RegExp(`(?:^|;\\s*)${name}=([^;]+)`));
       if (match) return match[1];
     }
@@ -191,6 +193,7 @@ export class DashboardApp {
       // Clear both the current cookie and the legacy cookie name.
       res.setHeader("Set-Cookie", [
         `${SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0`,
+        `${LEGACY_MIZ_SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0`,
         `${LEGACY_SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0`,
       ]);
     }
@@ -316,7 +319,7 @@ export class DashboardApp {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Made in Zinjira — Sign In</title>
+<title>MIZ — Sign In</title>
 <style>
   :root { --navy: #0f1a33; --cyan: #00d9ff; --violet: #8b5cf6; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -335,7 +338,7 @@ export class DashboardApp {
 </head>
 <body>
 <div class="card">
-  <h1>Made in Zinjira</h1>
+  <h1>MIZ</h1>
   <p>Sign in to manage approvals</p>
   ${err}
   <form method="POST" action="/login">
@@ -361,7 +364,7 @@ export class DashboardApp {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Made in Zinjira — Approvals</title>
+<title>MIZ — Approvals</title>
 <style>
   :root { --navy: #0f1a33; --cyan: #00d9ff; --blue: #3b82f6; --violet: #8b5cf6; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -396,7 +399,7 @@ export class DashboardApp {
 </head>
 <body>
 <div class="topbar">
-  <div class="brand">Made in Zinjira</div>
+  <div class="brand">MIZ</div>
   <div class="user">Signed in as <span>${escapeHtml(session.userId)}</span></div>
   <a href="/logout" class="logout">Sign Out</a>
 </div>
@@ -453,7 +456,7 @@ export class DashboardApp {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Made in Zinjira — Audit Log</title>
+<title>MIZ — Audit Log</title>
 <style>
   :root { --navy: #0f1a33; --cyan: #00d9ff; --violet: #8b5cf6; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -473,7 +476,7 @@ export class DashboardApp {
 </head>
 <body>
 <div class="topbar">
-  <div class="brand">Made in Zinjira</div>
+  <div class="brand">MIZ</div>
   <a href="/" class="back">← Back to Approvals</a>
 </div>
 <div class="container">

@@ -1,5 +1,5 @@
 /**
- * Made in Zinjira Claude Code CLI agent adapter.
+ * MIZ Claude Code CLI agent adapter.
  *
  * Adapts the Anthropic Claude Code CLI (`claude`) to the AgentAdapter contract.
  * Claude is an optional diff-only Reviewer: receives only the task Git diff

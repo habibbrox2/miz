@@ -64,16 +64,16 @@ If environment protection rules exist for `github-pages`, open the run and click
 1. Wait for the workflow to finish with a green check. The **Deploy static website** job shows the `page_url`.
 2. Open the site URL:
 <<<<<<< HEAD
-   - Current URL: `https://habibbrox2.github.io/made-in-zinjira/` (repository `habibbrox2/made-in-zinjira`)
-   - After the planned owner rename to the `miz-bangladesh-labs` organization: `https://miz-bangladesh-labs.github.io/made-in-zinjira/`
+   - Current URL: `https://habibbrox2.github.io/miz/` (repository `habibbrox2/miz`)
+   - After the planned owner rename to the `miz-bangladesh-labs` organization: `https://miz-bangladesh-labs.github.io/miz/`
 =======
-   - Before the planned owner/repo rename: `https://habibbrox2.github.io/specweft/`
-   - After the planned rename: `https://miz-bangladesh-labs.github.io/made-in-zinjira/`
+   - Before the planned owner/repo rename: `https://habibbrox2.github.io/miz/`
+   - After the planned rename: `https://miz-bangladesh-labs.github.io/miz/`
 >>>>>>> 15740072c13e02e55e3921ee2cc92c067512f166
 3. Check these pages and links:
    - `/` (home)
    - `/about.html`
-   - `/made-in-zinjira.html`
+   - `/miz.html`
    - `/index-bn.html`
    - `styles.css` loads and the navigation links work.
 4. If the repository is renamed, re-check **Settings** → **Pages** and use the new URL. The old URL can redirect for a time, but do not rely on it.

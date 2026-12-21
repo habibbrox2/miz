@@ -18,12 +18,12 @@ Provide application-level policy checks, explicit approval workflows, and audita
 | Read approved non-sensitive files | Allow by application policy; not OS-contained |
 | Read outside approved roots | Deny by application policy only; native tools may bypass |
 | Read secrets, credentials, private keys, certificates, or database dumps | Deny by application policy only; keep secrets out of agent context |
-| Create/write/edit/move in protected project | Approval workflow when routed through SpecWeft; native tools may bypass |
+| Create/write/edit/move in protected project | Approval workflow when routed through MIZ; native tools may bypass |
 | Delete in protected project | Disabled in broker workflow; native tools may bypass |
 | Terminal command | Exact-command, single-use approval when routed through broker; native tools may bypass |
 | Network access | Inherits current user's network access; no host-native egress enforcement |
-| Git status/diff | Read-only in the SpecWeft workflow; native tools may bypass |
-| Commit/push/merge/remote change | Separate approval when routed through SpecWeft; native tools may bypass |
+| Git status/diff | Read-only in the MIZ workflow; native tools may bypass |
+| Commit/push/merge/remote change | Separate approval when routed through MIZ; native tools may bypass |
 | Deploy/publish/destructive migration | Deny until explicitly authorized |
 
 ## Approval binding
@@ -68,7 +68,7 @@ Consider prompt injection from repository files, malicious dependencies, comprom
 - No visible pre-write approval prompt was observed during this experiment.
 - No additional file, network, or MCP operation was observed in the scoped test.
 - This is evidence that the selected UI mode did not visibly gate this particular write. It is not proof that all Codex Desktop writes bypass all internal controls, nor a general statement about every permission configuration.
-- SpecWeft must not treat Codex Desktop's permission UI as its security enforcement boundary. Protected writes must be prevented by OS permissions and performed only by the trusted promotion broker after SpecWeft approval.
+- MIZ must not treat Codex Desktop's permission UI as its security enforcement boundary. Protected writes must be prevented by OS permissions and performed only by the trusted promotion broker after MIZ approval.
 
 ## Residual risk and implementation status
 Host-native execution is implemented as process supervision, not OS-enforced containment. Do not run untrusted agent sessions, repositories, skills, or MCP servers with broad write or terminal permissions. A dashboard or MCP approval flow cannot prevent native agent tools from bypassing the broker.

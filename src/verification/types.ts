@@ -1,5 +1,5 @@
 /**
- * Made in Zinjira verification engine types.
+ * MIZ verification engine types.
  *
  * Per docs/specifications/complete-mvp-implementation-master-instruction.md §6.H:
  * automated checks appropriate to the target project — unit tests, integration tests,

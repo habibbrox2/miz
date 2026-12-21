@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 
 vi.mock("@opencode/plugin", () => ({ Plugin: { define: (value: unknown) => value } }));
-import plugin from "../../.opencode/plugins/made-in-zinjira-task-orchestration.js";
+import plugin from "../../.opencode/plugins/miz-task-orchestration.js";
 import { TaskOrchestrationStore, defaultOrchestrationStatePath } from "../../src/core/task-orchestration-store.js";
 
 const roots: string[] = [];

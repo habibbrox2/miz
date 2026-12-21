@@ -2,7 +2,7 @@
 
 - Status: Accepted for implementation
 - Date: 2026-12-12
-- Scope: SpecWeft only
+- Scope: MIZ only
 - Implementation branch: `feat/persistent-task-orchestration`
 
 ## Context
@@ -15,8 +15,8 @@ The implementation must preserve existing work, avoid a new native dependency, a
 
 Use a dedicated, user-profile-scoped, file-backed orchestration state store with a cross-process exclusive lock file. The store is separate from the existing SQL metadata database and contains only orchestration metadata (queue entries, execution leases, checkpoints, model-switch state, audit metadata).
 
-- Windows default state root: `%LOCALAPPDATA%\SpecWeft\state`.
-- Other platforms: `$XDG_STATE_HOME/specweft`, falling back to `~/.local/state/specweft`.
+- Windows default state root: `%LOCALAPPDATA%\MIZ\state`.
+- Other platforms: `$XDG_STATE_HOME/miz`, falling back to `~/.local/state/miz`.
 - All reads and writes acquire the same exclusive lock, reload the latest state from disk, validate its schema, and release the lock after the operation.
 - Writers create the lock with exclusive-create semantics (`open(..., 'wx')`), write a random owner token and process metadata, and fail closed on malformed or ambiguous locks.
 - State updates use write-to-temp plus atomic rename. A failed parse, failed hash check, or ambiguous lock is an error; the store never silently resets corrupt state.
@@ -30,7 +30,7 @@ Use a dedicated, user-profile-scoped, file-backed orchestration state store with
 
 ## Security boundaries and limitations
 
-This is an application-level coordination boundary for work routed through SpecWeft. It cannot stop an agent from using native editor/shell/file tools that bypass SpecWeft. OpenCode's global MCP configuration will not be changed in this implementation; a separate migration snippet will be documented.
+This is an application-level coordination boundary for work routed through MIZ. It cannot stop an agent from using native editor/shell/file tools that bypass MIZ. OpenCode's global MCP configuration will not be changed in this implementation; a separate migration snippet will be documented.
 
 The state directory relies on the current user's OS profile ACL. On POSIX, restrictive file permissions are applied. On Windows, the implementation must verify/document the inherited user-profile ACL and must not claim an OS sandbox. Same-user malicious processes remain outside this application's threat boundary.
 

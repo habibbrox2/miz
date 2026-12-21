@@ -146,23 +146,35 @@ export function defaultOrchestrationStatePath(): string {
     process.env.LOCALAPPDATA ||
     process.env.XDG_STATE_HOME ||
     path.join(os.homedir(), ".local", "state");
-  const current = path.join(root, "made-in-zinjira", "state", "orchestration.json");
-  const legacy = path.join(root, "SpecWeft", "state", "orchestration.json");
+  const current = path.join(root, "miz", "state", "orchestration.json");
+  const legacyPaths = [
+    path.join(root, "made-in-zinjira", "state", "orchestration.json"),
+    path.join(root, "SpecWeft", "state", "orchestration.json"),
+  ];
   // Reuse an existing legacy state file so upgrades keep queue history.
-  if (!fs.existsSync(current) && fs.existsSync(legacy)) return legacy;
+  if (!fs.existsSync(current)) {
+    const legacy = legacyPaths.find((candidate) => fs.existsSync(candidate));
+    if (legacy) return legacy;
+  }
   return current;
 }
 
 /**
  * Resolve the SQL metadata database path next to the orchestration state.
- * Uses the Made in Zinjira file name, with a read-compatible fallback to the
- * legacy SpecWeft database when only the old file exists.
+ * Uses the MIZ file name, with a read-compatible fallback to the legacy
+ * Made in Zinjira or SpecWeft database when only an old file exists.
  */
 export function defaultPersistenceDbPath(statePath: string): string {
   const directory = path.dirname(statePath);
-  const current = path.join(directory, "made-in-zinjira.db");
-  const legacy = path.join(directory, "specweft.db");
-  if (!fs.existsSync(current) && fs.existsSync(legacy)) return legacy;
+  const current = path.join(directory, "miz.db");
+  const legacyPaths = [
+    path.join(directory, "made-in-zinjira.db"),
+    path.join(directory, "specweft.db"),
+  ];
+  if (!fs.existsSync(current)) {
+    const legacy = legacyPaths.find((candidate) => fs.existsSync(candidate));
+    if (legacy) return legacy;
+  }
   return current;
 }
 

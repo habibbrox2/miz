@@ -54,7 +54,7 @@ A Job Object is not a filesystem or network sandbox. An approval dashboard or MC
 1. Confirm BIOS Intel Virtualization Technology and VT for Direct I/O status manually; do not change either.
 2. Resolve contradictory CPU/hypervisor evidence using authoritative vendor/firmware information.
 3. Reassess Windows Sandbox and Hyper-V feasibility.
-4. Inspect effective ACLs, including inherited Authenticated Users: Modify access already observed on the SpecWeft path. Do not assume a restricted account is isolated until effective access is proven.
+4. Inspect effective ACLs, including inherited Authenticated Users: Modify access already observed on the MIZ path. Do not assume a restricted account is isolated until effective access is proven.
 5. Choose the prototype only after a documented threat review and explicit implementation approval.
 
 ## Recommendation

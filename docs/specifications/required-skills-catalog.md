@@ -1,40 +1,40 @@
-# SpecWeft Skill Catalog
+# MIZ Skill Catalog
 
 **Status:** 23 project-owned skill definitions saved. They are not yet confirmed as automatically discoverable by the installed OpenCode version and do not prove that the described controls are implemented.
 
 ## Purpose
-This catalog defines reusable specialist instructions required to build and verify the SpecWeft MVP. Each skill lives at `skills/<skill-name>/SKILL.md`.
+This catalog defines reusable specialist instructions required to build and verify the MIZ MVP. Each skill lives at `skills/<skill-name>/SKILL.md`.
 
 ## Core engineering
-- [made-in-zinjira-architecture](../../skills/made-in-zinjira-architecture/SKILL.md) — architecture, module boundaries, trust boundaries and ADRs.
-- [made-in-zinjira-blueprint-engine](../../skills/made-in-zinjira-blueprint-engine/SKILL.md) — structured blueprint generation and validation.
-- [made-in-zinjira-task-orchestrator](../../skills/made-in-zinjira-task-orchestrator/SKILL.md) — task lifecycle, state machine, cancellation and recovery.
-- [made-in-zinjira-agent-adapters](../../skills/made-in-zinjira-agent-adapters/SKILL.md) — OpenCode, optional Codex Planner and Claude Reviewer adapters.
-- [made-in-zinjira-workspace-manager](../../skills/made-in-zinjira-workspace-manager/SKILL.md) — task-scoped workspace and artifact lifecycle.
-- [made-in-zinjira-policy-engine](../../skills/made-in-zinjira-policy-engine/SKILL.md) — default-deny policy evaluation.
+- [miz-architecture](../../skills/miz-architecture/SKILL.md) — architecture, module boundaries, trust boundaries and ADRs.
+- [miz-blueprint-engine](../../skills/miz-blueprint-engine/SKILL.md) — structured blueprint generation and validation.
+- [miz-task-orchestrator](../../skills/miz-task-orchestrator/SKILL.md) — task lifecycle, state machine, cancellation and recovery.
+- [miz-agent-adapters](../../skills/miz-agent-adapters/SKILL.md) — OpenCode, optional Codex Planner and Claude Reviewer adapters.
+- [miz-workspace-manager](../../skills/miz-workspace-manager/SKILL.md) — task-scoped workspace and artifact lifecycle.
+- [miz-policy-engine](../../skills/miz-policy-engine/SKILL.md) — default-deny policy evaluation.
 
 ## Security engineering
 - [windows-security-engineering](../../skills/windows-security-engineering/SKILL.md) — Windows-native controls and isolation feasibility.
-- [made-in-zinjira-file-approval](../../skills/made-in-zinjira-file-approval/SKILL.md) — exact file-operation approval and trusted promotion.
-- [made-in-zinjira-terminal-approval](../../skills/made-in-zinjira-terminal-approval/SKILL.md) — exact command approval and broker execution.
+- [miz-file-approval](../../skills/miz-file-approval/SKILL.md) — exact file-operation approval and trusted promotion.
+- [miz-terminal-approval](../../skills/miz-terminal-approval/SKILL.md) — exact command approval and broker execution.
 - [secure-process-supervision](../../skills/secure-process-supervision/SKILL.md) — process tree, timeout, cancellation and resource control.
 - [secure-path-validation](../../skills/secure-path-validation/SKILL.md) — Windows canonical path and reparse-point validation.
-- [made-in-zinjira-audit-logging](../../skills/made-in-zinjira-audit-logging/SKILL.md) — privacy-preserving audit events.
+- [miz-audit-logging](../../skills/miz-audit-logging/SKILL.md) — privacy-preserving audit events.
 
 ## Testing and verification
-- [made-in-zinjira-unit-testing](../../skills/made-in-zinjira-unit-testing/SKILL.md) — deterministic module tests.
-- [made-in-zinjira-security-testing](../../skills/made-in-zinjira-security-testing/SKILL.md) — threat-driven adversarial tests.
-- [made-in-zinjira-e2e-testing](../../skills/made-in-zinjira-e2e-testing/SKILL.md) — complete workflow tests.
+- [miz-unit-testing](../../skills/miz-unit-testing/SKILL.md) — deterministic module tests.
+- [miz-security-testing](../../skills/miz-security-testing/SKILL.md) — threat-driven adversarial tests.
+- [miz-e2e-testing](../../skills/miz-e2e-testing/SKILL.md) — complete workflow tests.
 - [windows-compatibility-testing](../../skills/windows-compatibility-testing/SKILL.md) — actual Windows compatibility validation.
-- [made-in-zinjira-verification-engine](../../skills/made-in-zinjira-verification-engine/SKILL.md) — approved quality-gate orchestration.
-- [made-in-zinjira-diff-review](../../skills/made-in-zinjira-diff-review/SKILL.md) — optional, bounded Git diff review.
+- [miz-verification-engine](../../skills/miz-verification-engine/SKILL.md) — approved quality-gate orchestration.
+- [miz-diff-review](../../skills/miz-diff-review/SKILL.md) — optional, bounded Git diff review.
 
 ## UI and delivery
-- [made-in-zinjira-control-center-ui](../../skills/made-in-zinjira-control-center-ui/SKILL.md) — OpenCode-centered control experience.
-- [made-in-zinjira-approval-ui](../../skills/made-in-zinjira-approval-ui/SKILL.md) — explicit approval interaction.
-- [made-in-zinjira-brand-system](../../skills/made-in-zinjira-brand-system/SKILL.md) — existing SpecWeft visual identity.
-- [made-in-zinjira-packaging](../../skills/made-in-zinjira-packaging/SKILL.md) — local Windows packaging and startup.
-- [made-in-zinjira-release-engineering](../../skills/made-in-zinjira-release-engineering/SKILL.md) — release readiness and artifact integrity.
+- [miz-control-center-ui](../../skills/miz-control-center-ui/SKILL.md) — OpenCode-centered control experience.
+- [miz-approval-ui](../../skills/miz-approval-ui/SKILL.md) — explicit approval interaction.
+- [miz-brand-system](../../skills/miz-brand-system/SKILL.md) — existing MIZ visual identity.
+- [miz-packaging](../../skills/miz-packaging/SKILL.md) — local Windows packaging and startup.
+- [miz-release-engineering](../../skills/miz-release-engineering/SKILL.md) — release readiness and artifact integrity.
 
 ## Governance and activation
 - These are project-owned instruction files, not separately installed ChatGPT plugins.

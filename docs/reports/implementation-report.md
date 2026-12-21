@@ -9,7 +9,7 @@
 - GitHub config (CODEOWNERS, dependabot, issue/PR templates).
 - Website scaffold (10 pages).
 - Package identity update with backward-compatible bin alias.
-- Internal identifier rename to Made in Zinjira with backward-compatible aliases.
+- Internal identifier rename to MIZ with backward-compatible aliases.
 - Package set to public (`private: false`), build verified, and npm publish steps documented (`docs/publishing.md`).
 - Static website prepared for GitHub Pages (`.github/workflows/pages.yml`, `website/.nojekyll`) with owner steps documented (`docs/github-pages-deployment.md`).
 - Migration, compatibility, rollback, inventory docs.

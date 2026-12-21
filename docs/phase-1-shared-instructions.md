@@ -19,8 +19,8 @@ This phase does not implement the orchestrator, approval service, MCP server, OS
 - OpenCode CLI/agent: primary implementation agent.
 - Codex CLI: optional one-shot Planner; specification only.
 - Claude Code CLI: optional independent Reviewer; diff-only.
-- SpecWeft orchestrator: future task lifecycle and adapters; not yet implemented.
-- SpecWeft security/approval engine: future independent enforcement layer; not yet implemented.
+- MIZ orchestrator: future task lifecycle and adapters; not yet implemented.
+- MIZ security/approval engine: future independent enforcement layer; not yet implemented.
 
 ## Task lifecycle contract
 

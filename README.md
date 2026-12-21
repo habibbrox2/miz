@@ -1,4 +1,4 @@
-# SpecWeft (Made in Zinjira)
+# MIZ
 
 **AI Development Blueprint & Orchestration System**
 
@@ -10,7 +10,7 @@ Mission: Make intelligent software engineering accessible through open-source to
 
 > Plan. Build. Verify. Deliver.
 
-SpecWeft is a local-first, free-first development control system that turns software tasks into precise, auditable implementation blueprints and coordinates coding agents through a controlled workflow.
+MIZ is a local-first, free-first development control system that turns software tasks into precise, auditable implementation blueprints and coordinates coding agents through a controlled workflow.
 
 ## Core principles
 - OpenCode Desktop is the only user-facing development control center.
@@ -18,8 +18,8 @@ SpecWeft is a local-first, free-first development control system that turns soft
 - Codex CLI is an optional one-shot Planner; specification only.
 - Claude Code CLI is an optional diff-only Reviewer.
 - Planner usage is limited to one call per task; review is optional.
-- Project scope, file writes, terminal commands, and Git operations are policy-checked and approval-gated when routed through SpecWeft; native agent tools may bypass these workflows.
-- Terminal commands routed through the SpecWeft approval broker run directly on the host (host-native mode); no separate sandbox or VM is required.
+- Project scope, file writes, terminal commands, and Git operations are policy-checked and approval-gated when routed through MIZ; native agent tools may bypass these workflows.
+- Terminal commands routed through the MIZ approval broker run directly on the host (host-native mode); no separate sandbox or VM is required.
 - Host-native execution is not a security boundary: child processes inherit the current user's OS permissions, and native agent tools may bypass the broker.
 - Local-first operation and free-first model usage.
 
@@ -36,7 +36,7 @@ SpecWeft is a local-first, free-first development control system that turns soft
 - Phase 8 verification engine + security tests: implemented (143 tests currently pass; see docs/test-report.md).
 - Phase 9 release docs: implemented (installation, configuration, user guide, troubleshooting, test report, release notes, known limitations).
 
-**Security posture:** SpecWeft uses host-native process execution, not a sandbox. Commands run with the current user's permissions. Approval and policy checks apply only to operations routed through SpecWeft; native agent tools may bypass them. Use only trusted agents, repositories, skills, and MCP servers. See [host-native execution](docs/architecture/host-native-execution.md) and docs/known-limitations.md.
+**Security posture:** MIZ uses host-native process execution, not a sandbox. Commands run with the current user's permissions. Approval and policy checks apply only to operations routed through MIZ; native agent tools may bypass them. Use only trusted agents, repositories, skills, and MCP servers. See [host-native execution](docs/architecture/host-native-execution.md) and docs/known-limitations.md.
 
 ## Start here
 
@@ -65,21 +65,21 @@ SpecWeft is a local-first, free-first development control system that turns soft
 
 ## Intro agent short prompt
 
-Use these concise prompts to interact with SpecWeft agents:
+Use these concise prompts to interact with MIZ agents:
 
 **OpenCode implementation** (primary):
 ```
-/made-in-zinjira implement <task description>
+/miz implement <task description>
 ```
 
 **Codex planner** (one-shot, spec only):
 ```
-/made-in-zinjira plan <task description>
+/miz plan <task description>
 ```
 
 **Claude reviewer** (optional, diff-only):
 ```
-/made-in-zinjira review <task ID>
+/miz review <task ID>
 ```
 
 Follow AGENTS.md for role rules, planner limits, and approval requirements.

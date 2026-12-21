@@ -1,10 +1,10 @@
-You are implementing SpecWeft Persistent Task Orchestration on ALIF-HOME.
+You are implementing MIZ Persistent Task Orchestration on ALIF-HOME.
 
 USER AUTHORIZATION:
 - Implementation is approved.
-- Work ONLY in: F:\Development\Worktrees\SpecWeft-persistent-task-orchestration
+- Work ONLY in: F:\Development\Worktrees\MIZ-persistent-task-orchestration
 - Branch: feat/persistent-task-orchestration
-- Original repo F:\Development\Tools\SpecWeft MUST remain untouched.
+- Original repo F:\Development\Tools\MIZ MUST remain untouched.
 - No main merge, no push, no PR, no tag, no release, no release workflow.
 - Existing pre-existing changes from the verified backup are intentionally present in this worktree. Preserve them; do not reset, revert, clean, overwrite, or commit them as a bulk change.
 - Do not install paid tools or add runtime dependencies unless absolutely required and justified. Prefer existing sql.js, Node built-ins, SQLite-compatible FOSS.
@@ -12,12 +12,12 @@ USER AUTHORIZATION:
 - No destructive commands, no history rewriting.
 
 STARTING STATE:
-- Verified backup: F:\Development\Backups\SpecWeft-Orchestration-Preflight-20261212-231327
+- Verified backup: F:\Development\Backups\MIZ-Orchestration-Preflight-20261212-231327
 - Worktree was created from HEAD 954d35385eaba53713c1151a80b4f830b041af83 and then the verified snapshot overlaid.
 - It contains the pre-existing 26 modified tracked files and 11 untracked files; confirm actual git diff + untracked paths rather than relying on status stat-cache noise.
-- node_modules is a junction to F:\Development\Tools\SpecWeft\node_modules. Do not remove or replace it.
+- node_modules is a junction to F:\Development\Tools\MIZ\node_modules. Do not remove or replace it.
 - Baseline from original working tree: 143 Vitest tests passed and tsc --noEmit passed.
-- Current SpecWeft MCP is launched as 14 stdio processes under OpenCode service; each currently creates a new SqlPersistence() with in-memory DB. This must be fixed safely.
+- Current MIZ MCP is launched as 14 stdio processes under OpenCode service; each currently creates a new SqlPersistence() with in-memory DB. This must be fixed safely.
 
 REQUIRED IMPLEMENTATION:
 Implement the 8 approved phases, sequentially, with a checkpoint and tests after EACH phase:
@@ -81,7 +81,7 @@ EXECUTION PROTOCOL:
 3. Run one phase at a time. At end of each phase:
    - run relevant tests and TypeScript check if code changed;
    - security review of that phase's diff;
-   - create a checkpoint report under docs/implementation-checkpoints/ and a copy/patch under F:\Development\Backups\SpecWeft-Orchestration-Checkpoints\ (create timestamped subfolder);
+   - create a checkpoint report under docs/implementation-checkpoints/ and a copy/patch under F:\Development\Backups\MIZ-Orchestration-Checkpoints\ (create timestamped subfolder);
    - verify original repo git status is unchanged;
    - then proceed.
 4. Keep changes focused; do not reformat unrelated files. Use existing conventions and types.

@@ -1,5 +1,5 @@
 /**
- * Made in Zinjira shared task workspace contract.
+ * MIZ shared task workspace contract.
  *
  * Per docs/specifications/complete-mvp-implementation-master-instruction.md §6.E (§272-281)
  * and docs/architecture/task-workspace-and-brokers.md.

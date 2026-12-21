@@ -1,8 +1,8 @@
 /**
- * Made in Zinjira isolation types.
+ * MIZ isolation types.
  *
  * Legacy capability labels retained for optional future OS-isolated backends.
- * The active Made in Zinjira execution mode is host-native and does not use these boundaries.
+ * The active MIZ execution mode is host-native and does not use these boundaries.
  */
 
 export type IsolationCapability =

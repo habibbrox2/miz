@@ -1,5 +1,5 @@
 /**
- * Made in Zinjira task manager.
+ * MIZ task manager.
  *
  * Task CRUD, lifecycle state transitions (via the state machine), and cancellation.
  * Coordinates persistence, event emission, and state validation.

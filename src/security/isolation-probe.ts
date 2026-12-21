@@ -1,5 +1,5 @@
 /**
- * Made in Zinjira Windows isolation capability probe.
+ * MIZ Windows isolation capability probe.
  *
  * Read-only capability detection per docs/specifications/complete-mvp-implementation-master-instruction.md §6.E (§400-408)
  * and docs/architecture/windows-execution-boundary.md (§33-43).

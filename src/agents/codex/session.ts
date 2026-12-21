@@ -1,5 +1,5 @@
 /**
- * Made in Zinjira Codex session tracker.
+ * MIZ Codex session tracker.
  *
  * Wraps a CodexAdapter start result into a durable session record that the
  * orchestrator can monitor and cancel. Codex runs as a one-shot Planner:

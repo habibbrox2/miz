@@ -1,4 +1,4 @@
-# SpecWeft (Made in Zinjira)
+# MIZ (MIZ)
 
 **AI Development Blueprint & Orchestration System**
 

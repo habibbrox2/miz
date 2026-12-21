@@ -1,7 +1,7 @@
 /**
- * Made in Zinjira Windows execution boundary.
+ * MIZ Windows execution boundary.
  *
- * Uses the native Win32 runner (`MadeInZinjiraSandboxRunner.exe`, compiled via built-in
+ * Uses the native Win32 runner (`MizSandboxRunner.exe`, compiled via built-in
  * .NET Framework csc.exe) to launch processes inside a Windows Job Object with:
  * - JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE (terminates entire process tree on cancel/exit)
  * - Active process count limit and job memory limit
@@ -43,21 +43,21 @@ export interface BoundaryExecResult {
 
 const DEFAULT_CS_PATH = path.resolve(
   process.cwd(),
-  "src/security/win-job-runner/MadeInZinjiraSandboxRunner.cs",
+  "src/security/win-job-runner/MizSandboxRunner.cs",
 );
 const DEFAULT_EXE_PATH = path.resolve(
   process.cwd(),
-  "dist/bin/MadeInZinjiraSandboxRunner.exe",
+  "dist/bin/MizSandboxRunner.exe",
 );
-// Legacy SpecWeft names kept for existing builds and rollback.
-const LEGACY_CS_PATH = path.resolve(
-  process.cwd(),
-  "src/security/win-job-runner/SpecWeftSandboxRunner.cs",
-);
-const LEGACY_EXE_PATH = path.resolve(
-  process.cwd(),
-  "dist/bin/SpecWeftSandboxRunner.exe",
-);
+// Legacy Made in Zinjira and SpecWeft names kept for existing builds and rollback.
+const LEGACY_CS_PATHS = [
+  path.resolve(process.cwd(), "src/security/win-job-runner/MadeInZinjiraSandboxRunner.cs"),
+  path.resolve(process.cwd(), "src/security/win-job-runner/SpecWeftSandboxRunner.cs"),
+];
+const LEGACY_EXE_PATHS = [
+  path.resolve(process.cwd(), "dist/bin/MadeInZinjiraSandboxRunner.exe"),
+  path.resolve(process.cwd(), "dist/bin/SpecWeftSandboxRunner.exe"),
+];
 const CSC_PATH = "C:\\Windows\\Microsoft.NET\\Framework64\\v4.0.30319\\csc.exe";
 
 /**
@@ -69,13 +69,15 @@ export function ensureSandboxRunner(
   exePath = DEFAULT_EXE_PATH,
 ): string | null {
   if (process.platform !== "win32") return null;
-  const useLegacySource =
-    csPath === DEFAULT_CS_PATH &&
-    exePath === DEFAULT_EXE_PATH &&
-    !fs.existsSync(csPath) &&
-    fs.existsSync(LEGACY_CS_PATH);
-  const sourcePath = useLegacySource ? LEGACY_CS_PATH : csPath;
-  const outputPath = useLegacySource ? LEGACY_EXE_PATH : exePath;
+  let sourcePath = csPath;
+  let outputPath = exePath;
+  if (csPath === DEFAULT_CS_PATH && exePath === DEFAULT_EXE_PATH && !fs.existsSync(csPath)) {
+    const legacyIndex = LEGACY_CS_PATHS.findIndex((candidate) => fs.existsSync(candidate));
+    if (legacyIndex >= 0) {
+      sourcePath = LEGACY_CS_PATHS[legacyIndex];
+      outputPath = LEGACY_EXE_PATHS[legacyIndex];
+    }
+  }
   if (fs.existsSync(outputPath)) {
     const csMtime = fs.existsSync(sourcePath) ? fs.statSync(sourcePath).mtimeMs : 0;
     const exeMtime = fs.statSync(outputPath).mtimeMs;
@@ -83,8 +85,9 @@ export function ensureSandboxRunner(
   }
   if (!fs.existsSync(sourcePath) || !fs.existsSync(CSC_PATH)) {
     // Backward compatibility: reuse an existing legacy compiled runner.
-    if (outputPath === DEFAULT_EXE_PATH && fs.existsSync(LEGACY_EXE_PATH)) {
-      return LEGACY_EXE_PATH;
+    if (outputPath === DEFAULT_EXE_PATH) {
+      const legacyExe = LEGACY_EXE_PATHS.find((candidate) => fs.existsSync(candidate));
+      if (legacyExe) return legacyExe;
     }
     return null;
   }

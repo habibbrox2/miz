@@ -1,8 +1,8 @@
 {
-    "name": "made-in-zinjira",
+    "name": "miz",
     "version": "0.1.0",
     "private": false,
-    "description": "Made in Zinjira — AI Development Blueprint & Orchestration System (local-first, free-first) by MIZ Bangladesh Labs",
+    "description": "MIZ — AI Development Blueprint & Orchestration System (local-first, free-first) by MIZ Bangladesh Labs",
     "packageManager": "pnpm@9.12.0",
     "files": [
         "dist/src/agents",
@@ -42,8 +42,9 @@
         "vitest": "^2.1.8"
     },
     "bin": {
-        "specweft": "dist/src/mcp/server.js",
-        "made-in-zinjira": "dist/src/mcp/server.js"
+        "miz": "dist/src/mcp/server.js",
+        "made-in-zinjira": "dist/src/mcp/server.js",
+        "specweft": "dist/src/mcp/server.js"
     },
     "license": "MIT"
 }

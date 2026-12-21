@@ -8,7 +8,7 @@
 
 | Client | Provider / route | Configured model | Text / instruction test | Tool-call test |
 |---|---|---|---|---|
-| OpenCode | Built-in OpenCode provider | `opencode/nemotron-3.5-lightning-free` | PASS — SpecWeft instruction read and policy answer, exit 0 | Not required for this smoke test |
+| OpenCode | Built-in OpenCode provider | `opencode/nemotron-3.5-lightning-free` | PASS — MIZ instruction read and policy answer, exit 0 | Not required for this smoke test |
 | Claude Code | CCR profile: Claude Code → NVIDIA | Main: `nvidia/nvidia/nemotron-3-ultra-550b-a55b`; Sonnet alias: `nvidia/minimaxai/minimax-m3.1-flash` | PASS with `--model sonnet`; read CLAUDE.md/AGENTS.md and returned the Planner limit, exit 0 | Not tested |
 | Codex CLI | Custom provider `claude-code-router` → CCR → NVIDIA | `nvidia/nvidia/nemotron-3-ultra-550b-a55b` | PASS — read AGENTS.md policy and returned Planner limit, exit 0 | BLOCKED — tool invocation was rejected by the local Codex tool runner before the requested read-only shell command executed |
 
@@ -41,7 +41,7 @@ Observed behavior:
 ## OpenCode instruction loading
 
 - Global default model: `opencode/nemotron-3.5-lightning-free`
-- The SpecWeft `plan` agent explicitly read `AGENTS.md`, correctly returned the one-Planner-per-task rule, and exited with code 0.
+- The MIZ `plan` agent explicitly read `AGENTS.md`, correctly returned the one-Planner-per-task rule, and exited with code 0.
 - Existing Respan, Liquid, InferAll provider definitions and MCP server definitions were preserved.
 
 ## Shared instruction smoke-test results
@@ -73,7 +73,7 @@ The instruction-loading checks were read-only. No repository source files were m
 
 Before the approved configuration edits, four files were copied to:
 
-`C:\Users\hrhab\SpecWeft-config-backups\20261208-193246`
+`C:\Users\hrhab\MIZ-config-backups\20261208-193246`
 
 Backed-up files:
 - OpenCode global `opencode.json`

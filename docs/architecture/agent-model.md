@@ -2,7 +2,7 @@
 
 ## OpenCode Desktop — Control Center
 - Receives user requests and displays task status/results.
-- Initiates SpecWeft task orchestration.
+- Initiates MIZ task orchestration.
 - Presents approval requests and final evidence.
 - Does not delegate user approval to an AI agent.
 

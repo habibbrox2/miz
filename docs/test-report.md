@@ -1,4 +1,4 @@
-# SpecWeft Test Report
+# MIZ Test Report
 
 **MVP release** — Windows 10 Pro x64 (ALIF-HOME)  
 **Node.js** 24.22.1 · **pnpm** 9.12.0 · **TypeScript** 5.9.3 · **vitest** 2.1.9
@@ -37,7 +37,7 @@
 
 ## Live runtime smoke tests
 
-In addition to unit tests, the following were verified against the compiled `dist/` on the real SpecWeft repo:
+In addition to unit tests, the following were verified against the compiled `dist/` on the real MIZ repo:
 
 | Test | Result |
 |---|---|

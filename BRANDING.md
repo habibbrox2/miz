@@ -1,7 +1,7 @@
-# SpecWeft Brand Guide
+# MIZ Brand Guide
 
 ## Identity
-- Name: **SpecWeft**
+- Name: **MIZ**
 - Descriptor: AI Development Blueprint & Orchestration System
 - Tagline: **Plan. Build. Verify. Deliver.**
 - Brand idea: weave specifications, agents, execution, and verification into one controlled development workflow.
@@ -30,8 +30,8 @@ A continuous gradient ribbon forms an abstract “S” around a code symbol. The
 | Slate 400 | #94A3B8 | Secondary text |
 
 ## Asset files
-- `assets/branding/specweft-logo.svg`: horizontal primary logo.
-- `assets/branding/specweft-icon.svg`: standalone scalable app icon.
+- `assets/branding/miz-logo.svg`: horizontal primary logo.
+- `assets/branding/miz-icon.svg`: standalone scalable app icon.
 - Generated concept board is shown in the conversation; the SVG files are the source assets stored in this project.
 
 ## Usage rules

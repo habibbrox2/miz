@@ -1,7 +1,7 @@
 # External Agent Usage and Quota Policy
 
 ## Purpose
-Minimize quota consumption while retaining adequate engineering quality. This policy applies to every task orchestrated by SpecWeft.
+Minimize quota consumption while retaining adequate engineering quality. This policy applies to every task orchestrated by MIZ.
 
 ## Default agent allocation
 

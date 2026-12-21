@@ -28,7 +28,7 @@ These are point-in-time compatibility references. Re-check official documentatio
 - Do not classify Codex as absent: its binary is present and executable by absolute path.
 
 ## Installation delegation rule
-If a required CLI is genuinely absent, SpecWeft must not install it itself. Create a scoped installation task and delegate it to the user-designated installer/operator. Verify executable, version, path, and authentication state after completion. Never hand over credentials or ask the operator to expose secrets.
+If a required CLI is genuinely absent, MIZ must not install it itself. Create a scoped installation task and delegate it to the user-designated installer/operator. Verify executable, version, path, and authentication state after completion. Never hand over credentials or ask the operator to expose secrets.
 
 ## Update policy
 This phase records compatibility requirements and does not upgrade installed tools. Version upgrades and repair of the Codex shim are separate operational changes requiring explicit approval. Prefer official native installers or official package channels; do not use unofficial mirrors.

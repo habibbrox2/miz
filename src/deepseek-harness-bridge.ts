@@ -13,7 +13,7 @@
  *
  * Governance preserved: a delegation never steals another task's project
  * lease (checked via the orchestration store when configured), write-like
- * operations can require a SpecWeft approval first, and execution is
+ * operations can require a MIZ approval first, and execution is
  * host-native with timeout + cancellation. No sandbox is introduced.
  */
 import { spawn } from "node:child_process";

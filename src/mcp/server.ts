@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Made in Zinjira MCP server — stdio transport for OpenCode Desktop integration.
+ * MIZ MCP server — stdio transport for OpenCode Desktop integration.
  *
  * Each stdio client gets its own process, but all processes share a durable
  * SQL metadata database and a separately locked task-orchestration state file.
@@ -73,7 +73,7 @@ async function main() {
   });
 
   const server = new Server(
-    { name: "made-in-zinjira", version: "0.2.0" },
+    { name: "miz", version: "0.2.0" },
     { capabilities: { tools: {} } },
   );
 
@@ -100,6 +100,6 @@ async function main() {
 }
 
 main().catch((err) => {
-  console.error("Made in Zinjira MCP server failed:", err);
+  console.error("MIZ MCP server failed:", err);
   process.exit(1);
 });

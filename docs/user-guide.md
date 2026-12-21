@@ -1,53 +1,53 @@
-# SpecWeft User Guide
+# MIZ User Guide
 
-**SpecWeft — AI Development Blueprint & Orchestration System**  
+**MIZ — AI Development Blueprint & Orchestration System**
 **Plan. Build. Verify. Deliver.**
 
-This guide walks through using SpecWeft to manage a development task end to end.
+This guide walks through using MIZ to manage a development task end to end.
 
-**Important:** SpecWeft uses host-native execution, not a separate sandbox. Agents and commands run with your current user permissions. Approval applies only to operations routed through SpecWeft; native agent tools may bypass it. Use only trusted agents, repositories, skills, and MCP servers. See `docs/architecture/host-native-execution.md`.
+**Important:** MIZ uses host-native execution, not a separate sandbox. Agents and commands run with your current user permissions. Approval applies only to operations routed through MIZ; native agent tools may bypass it. Use only trusted agents, repositories, skills, and MCP servers. See `docs/architecture/host-native-execution.md`.
 
-## The SpecWeft workflow
+## The MIZ workflow
 
 1. **Create a task** — describe what you want done, in which project.
-2. **Analyze & classify** — SpecWeft classifies the task (small / medium / complex / critical).
+2. **Analyze & classify** — MIZ classifies the task (small / medium / complex / critical).
 3. **Generate a blueprint** — a structured implementation contract (when planning is warranted).
 4. **Approve the blueprint** — review and approve before implementation.
 5. **Create a workspace** — an organized scratch area for task files and evidence (not an OS-enforced isolation boundary).
 6. **Implement** — OpenCode implements the approved scope.
 7. **Verify** — run tests and static checks; capture evidence.
 8. **Review (optional)** — Claude Reviewer on the diff, for medium+ tasks.
-9. **Approve protected operations** — file writes, terminal commands, and Git writes routed through SpecWeft require approval; native agent tools may bypass these workflows.
+9. **Approve protected operations** — file writes, terminal commands, and Git writes routed through MIZ require approval; native agent tools may bypass these workflows.
 10. **Complete** — produce a final report.
 
-## Using SpecWeft through OpenCode Desktop (MCP)
+## Using MIZ through OpenCode Desktop (MCP)
 
-SpecWeft exposes an MCP server so you can manage workflows through OpenCode Desktop. Configure it as a local stdio server (see `docs/installation.md`).
+MIZ exposes an MCP server so you can manage workflows through OpenCode Desktop. Configure it as a local stdio server (see `docs/installation.md`).
 
 ### Available MCP tools
 
 | Tool | Description | Approval required |
 |---|---|---|
-| `specweft.create_task` | Create a new task in a project | No |
-| `specweft.get_task` | Get task status | No |
-| `specweft.list_tasks` | List tasks (filter by status/project) | No |
-| `specweft.cancel_task` | Cancel a running/pending task | No |
-| `specweft.list_approvals` | List pending approvals | No |
-| `specweft.decide_approval` | Approve or deny a pending approval | No (decision itself) |
-| `specweft.probe_isolation` | Read-only Windows isolation capability probe | No |
-| `specweft.git.status` | Working tree status (read-only) | No |
-| `specweft.git.diff` | Working tree diff (read-only) | No |
-| `specweft.git.log` | Commit log (read-only) | No |
-| `specweft.git.branch` | List branches (read-only) | No |
-| `specweft.git.request_commit` | Request commit approval | Yes |
-| `specweft.git.request_push` | Request push approval | Yes |
-| `specweft.git.request_merge` | Request merge approval | Yes |
-| `specweft.git.execute` | Execute an approved git operation | Yes (consumes nonce) |
+| `miz.create_task` | Create a new task in a project | No |
+| `miz.get_task` | Get task status | No |
+| `miz.list_tasks` | List tasks (filter by status/project) | No |
+| `miz.cancel_task` | Cancel a running/pending task | No |
+| `miz.list_approvals` | List pending approvals | No |
+| `miz.decide_approval` | Approve or deny a pending approval | No (decision itself) |
+| `miz.probe_isolation` | Read-only Windows isolation capability probe | No |
+| `miz.git.status` | Working tree status (read-only) | No |
+| `miz.git.diff` | Working tree diff (read-only) | No |
+| `miz.git.log` | Commit log (read-only) | No |
+| `miz.git.branch` | List branches (read-only) | No |
+| `miz.git.request_commit` | Request commit approval | Yes |
+| `miz.git.request_push` | Request push approval | Yes |
+| `miz.git.request_merge` | Request merge approval | Yes |
+| `miz.git.execute` | Execute an approved git operation | Yes (consumes nonce) |
 
 ## Creating a task
 
 ```
-specweft.create_task({
+miz.create_task({
   "projectId": "my-project",
   "title": "Add user export feature",
   "description": "Implement CSV export for the users table",
@@ -61,7 +61,7 @@ This returns a `taskId`. Use it in all subsequent calls.
 ## Checking task status
 
 ```
-specweft.get_task({ "taskId": "<taskId>" })
+miz.get_task({ "taskId": "<taskId>" })
 ```
 
 Returns the task's current status (`CREATED`, `ANALYZING`, `BLUEPRINT_PENDING`, `BLUEPRINT_APPROVED`, `WORKSPACE_READY`, `IMPLEMENTING`, `VERIFYING`, `REVIEW_PENDING`, `COMPLETED`, `FAILED`, `CANCELLED`).
@@ -69,14 +69,14 @@ Returns the task's current status (`CREATED`, `ANALYZING`, `BLUEPRINT_PENDING`, 
 ## Listing tasks
 
 ```
-specweft.list_tasks({ "status": "CREATED" })
+miz.list_tasks({ "status": "CREATED" })
 ```
 
 Optionally filter by `status` and/or `projectId`.
 
 ## Agent adapters
 
-SpecWeft includes adapters for three agents. Use the appropriate one for your task:
+MIZ includes adapters for three agents. Use the appropriate one for your task:
 
 | Adapter | Role | CLI | Limit |
 |---|---|---|---|
@@ -93,8 +93,8 @@ Every protected operation (file write, terminal command, Git write) requires you
 ### MCP decision (OpenCode Desktop)
 
 ```
-specweft.list_approvals({ "taskId": "<taskId>" })
-specweft.decide_approval({
+miz.list_approvals({ "taskId": "<taskId>" })
+miz.decide_approval({
   "approvalId": "<approvalId>",
   "decision": "approved",   // or "denied"
   "decidedBy": "your-name"
@@ -113,7 +113,7 @@ Then open `http://127.0.0.1:<port>` in your browser (the port is printed on star
 
 - Exact operation, target path, and risk summary before approval
 - Distinct Write Approval and Terminal Approval views
-- Dark mode with SpecWeft brand colors (Deep Navy, Electric Cyan, Electric Blue, Violet)
+- Dark mode with MIZ brand colors (Deep Navy, Electric Cyan, Electric Blue, Violet)
 - Session expiry (30 minutes), revocation, and CSRF protection
 - Metadata-only audit log (no secrets or file contents)
 
@@ -127,7 +127,7 @@ Once consumed, an approval cannot be reused. Any change to the operation (path, 
 Check the active execution mode and optional host capabilities:
 
 ```
-specweft.probe_isolation({})
+miz.probe_isolation({})
 ```
 
 This is read-only and changes nothing. It reports that host-native mode is active; other OS capability checks are informational only. It does not start a sandbox or restrict agent permissions. Commands inherit your current user permissions.
@@ -139,7 +139,7 @@ Run automated checks through the verification engine (invoked internally during 
 ## Cancellation
 
 ```
-specweft.cancel_task({ "taskId": "<taskId>", "reason": "user cancelled" })
+miz.cancel_task({ "taskId": "<taskId>", "reason": "user cancelled" })
 ```
 
 Valid from most non-terminal states. Terminal states (`COMPLETED`, `FAILED`, `CANCELLED`) cannot be cancelled.
@@ -152,5 +152,5 @@ When a task reaches `COMPLETED`, produce a final report containing: task summary
 
 - **Never** share your approval decision without reviewing the exact command or file path.
 - **Never** reuse an approval for a different operation.
-- **Only run trusted agents, repositories, skills, and MCP servers** with write or terminal access in host-native mode; processes inherit your current user permissions and native tools may bypass SpecWeft approvals.
+- **Only run trusted agents, repositories, skills, and MCP servers** with write or terminal access in host-native mode; processes inherit your current user permissions and native tools may bypass MIZ approvals.
 - **Keep secrets out** of task descriptions, blueprints, and approval purposes.

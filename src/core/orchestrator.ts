@@ -1,5 +1,5 @@
 /**
- * Made in Zinjira orchestrator — composition root.
+ * MIZ orchestrator — composition root.
  *
  * All production instances use the same file-backed SQL metadata store and
  * cross-process orchestration state path. sql.js instances are never shared;
