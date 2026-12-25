@@ -8,9 +8,14 @@ import {
 } from "../../src/core/task-orchestration-store.js";
 
 const MUTATING_ACTION = /(^|[\s./:_-])(write|edit|patch|bash|shell|terminal|execute)([\s./:_-]|$)/i;
-const QUEUE_TOOL_PREFIXES = ["miz_miz_queue_", "miz_made_in_zinjira_queue_", "miz_queue_", "miz.queue.", "specweft.queue."];
+const QUEUE_TOOL_PREFIXES = ["miz_miz_queue_", "miz_made_in_zinjira_queue_", "miz_queue_", "miz.queue.", "made-in-zinjira.queue.", "specweft.queue."];
 const isQueueTool = (name: string) =>
   name.toLowerCase().split(/[\s,:]+/).some((token) => QUEUE_TOOL_PREFIXES.some((prefix) => token.startsWith(prefix)));
+// MIZ queue tools mutate orchestration state and leases. Only the orchestrator
+// agent may call them; build and other agents are denied.
+const ORCHESTRATOR_AGENT = "orchestrator";
+const isOrchestratorAgent = (agent: unknown) =>
+  typeof agent === "string" && agent.toLowerCase() === ORCHESTRATOR_AGENT;
 const MUTATING_TOOL = /(write|edit|patch|bash|shell|terminal|apply.?patch)/i;
 // Consecutive automatic re-deliveries of the same task after its turn ends
 // without an explicit release. Bounded so a finished/blocked turn cannot loop.
@@ -320,8 +325,15 @@ Task ${resumeMatch[1]} is not resumable right now (not queued, owned by another 
 
     await ctx.permission.hook("evaluate", async (event: any) => {
       const target = [event.action, ...(event.resources ?? [])].join(" ").toLowerCase();
+      if (isQueueTool(target)) {
+        if (!isOrchestratorAgent(event.agent)) {
+          event.effect = "deny";
+          event.message =
+            "MIZ restricted MIZ queue tools: only the orchestrator agent can call them. Build and other agents are denied.";
+        }
+        return;
+      }
       if (!MUTATING_ACTION.test(target)) return;
-      if (isQueueTool(target)) return;
 
       const lock = await store.getLockStatus(projectId);
       const ownsLease = !!lock &&

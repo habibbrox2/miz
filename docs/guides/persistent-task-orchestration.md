@@ -35,6 +35,10 @@ The original `F:\Development\Tools\MIZ` working tree and global OpenCode configu
 | `miz.queue.cancel_active` | Explicitly cancel an active task using the exact owner session and lock token. |
 | `miz.queue.recover` | Recover expired leases only when the owner process is confirmed absent. |
 
+## Agent restriction for queue tools
+
+Only the OpenCode `orchestrator` agent may call `miz.queue.*` tools (including the normalized `miz_queue_*` and `miz_miz_queue_*` tool names). The plugin permission hook denies queue-tool calls from `build` and all other agents, and fails closed when the agent is unknown.
+
 ## Model switching
 
 - OpenCode provider/model changes are detected by the project-local context hook.

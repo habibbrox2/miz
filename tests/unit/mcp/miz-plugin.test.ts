@@ -105,9 +105,28 @@ describe("Made in Zinjira persistent orchestration plugin", () => {
         "miz_made_in_zinjira_queue_resume_ack",
         "miz_queue_lock_status",
       ]) {
-        const action: any = { sessionID: "session-a", action: actionName, resources: ["*"], effect: "allow" };
+        const action: any = { sessionID: "session-a", agent: "orchestrator", action: actionName, resources: ["*"], effect: "allow" };
         await h.permission()(action);
         expect(action.effect).toBe("allow");
+      }
+    } finally { cleanup(); }
+  });
+
+  it("denies MIZ queue tools for build and other non-orchestrator agents", async () => {
+    const h = harness(); const cleanup = await (plugin as any).setup(h.ctx);
+    try {
+      for (const agent of ["build", "plan", "general", undefined]) {
+        for (const actionName of [
+          "miz.queue.claim_next",
+          "miz_queue_claim_next",
+          "miz_miz_queue_claim_next",
+          "made-in-zinjira.queue.resume_ack",
+        ]) {
+          const action: any = { sessionID: "session-a", agent, action: actionName, resources: ["*"], effect: "allow" };
+          await h.permission()(action);
+          expect(action.effect).toBe("deny");
+          expect(action.message).toContain("orchestrator");
+        }
       }
     } finally { cleanup(); }
   });
