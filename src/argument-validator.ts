@@ -107,8 +107,13 @@ export class ArgumentValidator {
       return { valid: false, errors: [{ field: "arguments", reason: "Arguments must be a JSON object" }], riskScore: 100, approved: false };
     }
 
-    // 1. Check cache first
-    const cacheKey = `${tool}:${JSON.stringify(args)}`;
+    // 1. Check cache first. Reject values that cannot be serialized safely.
+    let cacheKey: string;
+    try {
+      cacheKey = `${tool}:${JSON.stringify(args)}`;
+    } catch {
+      return { valid: false, errors: [{ field: "arguments", reason: "Arguments must be JSON-serializable" }], riskScore: 100, approved: false };
+    }
     const cached = this.getFromCache(cacheKey);
     if (cached) {
       return cached;
@@ -370,10 +375,11 @@ export class ArgumentValidator {
    * @param result - validation result to cache
    */
   private addToCache(key: string, result: ValidationResult): void {
+    const stored = structuredClone(result);
     // Check if key already exists (update in place)
     if (this.validationCache.has(key)) {
       this.validationCache.delete(key);
-      this.validationCache.set(key, { result, timestamp: Date.now() });
+      this.validationCache.set(key, { result: stored, timestamp: Date.now() });
       return;
     }
 
@@ -385,7 +391,7 @@ export class ArgumentValidator {
     }
 
     // Add new entry
-    this.validationCache.set(key, { result, timestamp: Date.now() });
+    this.validationCache.set(key, { result: stored, timestamp: Date.now() });
   }
 
   /**
@@ -407,7 +413,8 @@ export class ArgumentValidator {
       return undefined;
     }
 
-    return entry.result;
+    // Return a defensive copy so callers cannot mutate the cached result.
+    return structuredClone(entry.result);
   }
 }
 

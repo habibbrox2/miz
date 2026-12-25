@@ -73,7 +73,10 @@ export function matchesNormalizedType(value: unknown, schema: NormalizedProperty
       if (prototype !== Object.prototype && prototype !== null) return false;
       const record = value as Record<string, unknown>;
       if (schema.required?.some((key) => !Object.prototype.hasOwnProperty.call(record, key))) return false;
-      return Object.entries(schema.properties ?? {}).every(([key, property]) =>
+      const properties = schema.properties ?? {};
+      // Reject undeclared nested fields when the schema declares its properties.
+      if (schema.properties && Object.keys(record).some((key) => !Object.prototype.hasOwnProperty.call(properties, key))) return false;
+      return Object.entries(properties).every(([key, property]) =>
         !Object.prototype.hasOwnProperty.call(record, key) || matchesNormalizedType(record[key], property)
       );
     }
@@ -788,11 +791,17 @@ export class MCPIntegration {
     };
 
     // Require explicit authorization before invoking any side-effecting handler.
+    // Give the gate and the handler isolated snapshots so neither can mutate the
+    // arguments or context that the other one sees (approval TOCTOU protection).
     try {
-      if (!(await this.authorize(tool, requestArgs, context))) {
+      const authArgs = structuredClone(requestArgs);
+      const authContext: MCPInvocationContext = { ...context, originalArgs: structuredClone(requestArgs) };
+      if (!(await this.authorize(tool, authArgs, authContext))) {
         return { success: false, error: "Authorization denied: no valid broker approval was provided" };
       }
-      return await handler(tool, requestArgs, context);
+      const handlerArgs = structuredClone(requestArgs);
+      const handlerContext: MCPInvocationContext = { ...context, originalArgs: structuredClone(requestArgs) };
+      return await handler(tool, handlerArgs, handlerContext);
     } catch (error: unknown) {
       return {
         success: false,

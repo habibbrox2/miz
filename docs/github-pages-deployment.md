@@ -14,7 +14,7 @@ Status: **prepared, not enabled.** The workflow and site files are in the reposi
 - Runs on a push to `main` that changes `website/**` or `.github/workflows/pages.yml`.
 - Can also run by hand with `workflow_dispatch`.
 - Uses these permissions only: `contents: read`, `pages: write`, and `id-token: write`.
-- Uses official GitHub actions: `actions/checkout@v4`, `actions/configure-pages@v5`, `actions/upload-pages-artifact@v3`, and `actions/deploy-pages@v4`.
+- Uses official GitHub actions: `actions/checkout@v7`, `actions/configure-pages@v6`, `actions/upload-pages-artifact@v5`, and `actions/deploy-pages@v5`.
 - Does not use secrets and does not run repository code.
 
 ## Exact owner steps to enable it
@@ -63,13 +63,8 @@ If environment protection rules exist for `github-pages`, open the run and click
 
 1. Wait for the workflow to finish with a green check. The **Deploy static website** job shows the `page_url`.
 2. Open the site URL:
-<<<<<<< HEAD
    - Current URL: `https://habibbrox2.github.io/miz/` (repository `habibbrox2/miz`)
    - After the planned owner rename to the `miz-bangladesh-labs` organization: `https://miz-bangladesh-labs.github.io/miz/`
-=======
-   - Before the planned owner/repo rename: `https://habibbrox2.github.io/miz/`
-   - After the planned rename: `https://miz-bangladesh-labs.github.io/miz/`
->>>>>>> 15740072c13e02e55e3921ee2cc92c067512f166
 3. Check these pages and links:
    - `/` (home)
    - `/about.html`

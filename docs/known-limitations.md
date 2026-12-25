@@ -88,6 +88,21 @@ The host-native command runner enforces a wall-clock timeout, bounds captured st
 | Resource exhaustion by runaway child process | Medium | Medium | Partial — timeout/output cap and best-effort tree termination |
 | Secrets accidentally logged | Low | Low | Audit log is metadata-only; external process logs still require review |
 
+## 9. Universal Agent Bridge and enterprise modules require production adapters
+
+The UAB and enterprise modules added in v0.3.0 are hardened module-level APIs. They are not yet wired end-to-end into the production MCP runtime.
+
+- `IdentityProvider` has no built-in OIDC/JWT/SAML verifier and denies authentication until a cryptographic verifier is injected.
+- `DisasterRecovery` stores metadata only. Backup bytes, checksum verification, and replication require injected storage and replication adapters.
+- `AuditLogger` is an in-memory bounded buffer with secret redaction. It is not a durable or tamper-evident compliance archive; connect an append-only external sink for production.
+- `MCPIntegration` is deny-by-default. It cannot execute a handler until a trusted authorization callback from the broker or `ApprovalManager` is supplied.
+- The stateless `PolicyEvaluationBroker.processDecision` always denies by design. Use `ApprovalManager` for authenticated, expiring, single-use approvals.
+- `OpenCodeDesktopIntegration` is presentation state only and cannot approve or execute operations.
+
+**Risk:** Treating these modules as a complete enterprise security boundary without the injected adapters would give a false sense of protection.
+
+**Mitigation:** Wire trusted adapters before production use and keep the native host execution limitation in mind.
+
 ## Release readiness
 
 MIZ host-native mode is suitable for trusted local development workflows only. It is **not security-ready for untrusted agents or repositories** and must never claim to provide sandboxing or OS-enforced isolation. A separate OS account or real OS isolation technology is required when strong containment is a requirement.

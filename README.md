@@ -33,8 +33,9 @@ MIZ is a local-first, free-first development control system that turns software 
 - Phase 5 approval brokers: implemented (file-write + terminal approval, nonce binding, expiry, single-use, audit log, policy engine).
 - Phase 6 host-native execution: implemented for brokered terminal commands (Node.js spawn, shell disabled, environment allowlist, output caps, timeout/process-tree termination); host capability probe is informational only.
 - Phase 7 OpenCode integration: implemented (MCP stdio server for OpenCode Desktop + loopback approval dashboard).
-- Phase 8 verification engine + security tests: implemented (143 tests currently pass; see docs/test-report.md).
+- Phase 8 verification engine + security tests: implemented (243 tests currently pass in 29 files; see docs/test-report.md).
 - Phase 9 release docs: implemented (installation, configuration, user guide, troubleshooting, test report, release notes, known limitations).
+- v0.3.0: Universal Agent Bridge modules (tool registry, argument validator, protocol, model adapters, broker integration) and enterprise security modules (enterprise policy, RBAC, identity, policy isolation, risk scoring, audit, telemetry, disaster recovery) implemented and hardened. See docs/release-notes.md and docs/reviews/MIZ-UAB-Security-Review-2026-12-25.md.
 
 **Security posture:** MIZ uses host-native process execution, not a sandbox. Commands run with the current user's permissions. Approval and policy checks apply only to operations routed through MIZ; native agent tools may bypass them. Use only trusted agents, repositories, skills, and MCP servers. See [host-native execution](docs/architecture/host-native-execution.md) and docs/known-limitations.md.
 
