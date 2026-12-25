@@ -93,6 +93,39 @@ describe("UAB operational module regressions", () => {
     expect(desktop.getApprovalDisplay("approval-1")?.status).toBe("approved");
   });
 
+  it("redacts secrets in audit targets, reasons, metadata and imported events", () => {
+    const logger = new AuditLogger();
+    logger.log({
+      operation: "terminal.execute",
+      target: "curl -H 'Authorization: Bearer abcdefghijklmnop1234' https://example.test",
+      decision: "DENY",
+      reason: "token=supersecret blocked",
+      severity: "warning",
+      metadata: {
+        password: "hunter2",
+        nested: { apiKey: "raw-key" },
+        note: `leaked ghp_1234567890abcdefghij token=${'x'.repeat(12)}`,
+      },
+    });
+    const [event] = logger.exportEvents();
+    expect(event.target).not.toContain("abcdefghijklmnop1234");
+    expect(event.reason).not.toContain("supersecret");
+    expect(JSON.stringify(event.metadata)).not.toContain("hunter2");
+    expect(JSON.stringify(event.metadata)).not.toContain("raw-key");
+    expect(JSON.stringify(event.metadata)).not.toContain("ghp_1234567890abcdefghij");
+    expect(JSON.stringify(event.metadata)).toContain("[REDACTED]");
+
+    logger.importEvents([{
+      ...event,
+      id: "audit-imported",
+      target: "secret=imported-value",
+      metadata: { secret: "imported-secret" },
+    }]);
+    const imported = logger.exportEvents().find((entry) => entry.id === "audit-imported");
+    expect(imported?.target).not.toContain("imported-value");
+    expect(JSON.stringify(imported?.metadata)).not.toContain("imported-secret");
+  });
+
   it("denies malformed broker gateway responses", async () => {
     const broker = new BrokerIntegration();
     broker.registerGateway("bad", {

@@ -46,6 +46,25 @@
 - The stateless `PolicyEvaluationBroker.processDecision` intentionally always denies. Use the existing `ApprovalManager` for authenticated, expiring, single-use approvals.
 - These modules are not yet wired end-to-end into the production MCP runtime. This commit hardens the module APIs and tests; it does not claim enterprise production certification.
 
+## Release hardening pass (2026-12-25, second pass)
+
+Additional defects found and fixed before merge:
+
+1. `ArgumentValidator` returned shared cache objects. A caller could mutate `valid` or other fields and poison later validations. Cache entries are now stored and returned as defensive copies; unserializable arguments fail closed.
+2. `MCPIntegration` passed the same mutable argument and context objects to the authorization gate and the handler. Each now receives an isolated snapshot, preventing approval TOCTOU mutation.
+3. `matchesNormalizedType` accepted undeclared fields inside nested schema objects. Nested undeclared fields are now rejected.
+4. `AuditLogger` stored targets, reasons and metadata without redaction. Secret patterns and sensitive field names are now redacted on log and on import.
+5. `package.json` `files` omitted the new UAB and security modules from the npm tarball. The package now ships all of `dist/src`.
+6. `docs/github-pages-deployment.md` contained unresolved merge conflict markers. Resolved.
+
+Second-pass verification on Windows:
+
+- `pnpm lint`: pass
+- `pnpm build`: pass
+- `pnpm test`: 29 files, 243 tests passed, 0 failed
+- `git diff --check`: pass
+- `npm pack --dry-run`: 252 files; all new modules included
+
 ## Repository hygiene
 
 - Only reviewed source modules, regression tests and this report are included in the new commit.

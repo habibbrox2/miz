@@ -26,6 +26,27 @@ export interface AuditEvent {
   readonly metadata?: Record<string, unknown>;
 }
 
+const SENSITIVE_FIELD_PATTERN = /(?:api[_-]?key|token|secret|password|authorization|cookie|credential|private[_-]?key)/i;
+const SECRET_VALUE_PATTERN = /\b(sk-[A-Za-z0-9_-]{12,}|gh[pou]_[A-Za-z0-9]{16,}|AKIA[0-9A-Z]{16}|Bearer\s+[A-Za-z0-9._-]{12,})\b/gi;
+
+function redactString(value: string): string {
+  return value
+    .replace(SECRET_VALUE_PATTERN, "[REDACTED]")
+    .replace(/(password|secret|token|api[_-]?key)\s*[:=]\s*\S+/gi, "$1=[REDACTED]");
+}
+
+function redactValue(value: unknown, fieldName = ""): unknown {
+  if (SENSITIVE_FIELD_PATTERN.test(fieldName)) return "[REDACTED]";
+  if (typeof value === "string") return redactString(value);
+  if (Array.isArray(value)) return value.map((item) => redactValue(item));
+  if (value && typeof value === "object") {
+    return Object.fromEntries(
+      Object.entries(value as Record<string, unknown>).map(([key, nested]) => [key, redactValue(nested, key)]),
+    );
+  }
+  return value;
+}
+
 export interface RetentionPolicy {
   readonly framework: ComplianceFramework;
   readonly retentionDays: number;
@@ -75,7 +96,9 @@ export class AuditLogger {
     if (!["info", "warning", "error", "critical"].includes(event.severity)) throw new Error("Invalid audit severity");
     const full: AuditEvent = {
       ...event,
-      metadata: event.metadata ? structuredClone(event.metadata) : undefined,
+      target: redactString(event.target),
+      reason: redactString(event.reason),
+      metadata: event.metadata ? redactValue(structuredClone(event.metadata)) as Record<string, unknown> : undefined,
       id: `audit-${crypto.randomUUID()}`,
       timestamp: new Date().toISOString(),
     };
@@ -165,7 +188,12 @@ export class AuditLogger {
     const known = new Set(this.events.map((event) => event.id));
     for (const event of events) {
       if (!known.has(event.id)) {
-        this.events.push({ ...event });
+        this.events.push({
+          ...event,
+          target: redactString(event.target),
+          reason: redactString(event.reason),
+          metadata: event.metadata ? redactValue(structuredClone(event.metadata)) as Record<string, unknown> : undefined,
+        });
         known.add(event.id);
       }
     }

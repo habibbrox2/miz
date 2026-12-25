@@ -1,39 +1,55 @@
 # MIZ Test Report
 
-**MVP release** — Windows 10 Pro x64 (ALIF-HOME)  
-**Node.js** 24.22.1 · **pnpm** 9.12.0 · **TypeScript** 5.9.3 · **vitest** 2.1.9
+**v0.3.0 release** — Windows 10 Pro x64 (ALIF-HOME)
+**Node.js** 24.22.1 · **pnpm** 9.12.0 · **TypeScript** 7.1.2 · **vitest** 2.1.9
 
 ## Summary
 
 | Metric | Result |
 |---|---|
-| Test files | 16 |
-| Test cases | 143 |
-| Passed | 143 |
+| Test files | 29 |
+| Test cases | 243 |
+| Passed | 243 |
 | Failed | 0 |
 | `tsc --noEmit` | exit 0 (strict TypeScript, no errors) |
+| `tsc` build | exit 0 |
+| `git diff --check` | exit 0 |
+| `npm pack --dry-run` | 252 files, includes all `dist/src` modules |
 
 ## Test suites
 
 | Suite | File | Cases | Status |
 |---|---|---|---|
-| State machine | `tests/unit/core/state-machine.test.ts` | 8 | pass |
-| Task manager | `tests/unit/core/task-manager.test.ts` | 11 | pass |
-| Persistence (sql.js) | `tests/unit/core/persistence.test.ts` | 10 | pass |
-| Git service | `tests/unit/core/git-service.test.ts` | 13 | pass |
+| Argument validator | `tests/argument-validator.test.ts` | 7 | pass |
+| Cross-process orchestration | `tests/integration/core/task-orchestration-cross-process.test.ts` | 2 | pass |
+| OpenCode plugin orchestration | `tests/integration/opencode-plugin-orchestration.test.ts` | 4 | pass |
+| Level 1 adapter / protocol | `tests/level1-adapter.test.ts` | 5 | pass |
+| Level 2 adapter | `tests/level2-adapter.test.ts` | 5 | pass |
+| Level 3 adapter | `tests/level3-adapter.test.ts` | 4 | pass |
+| Tool registry / MCP integration | `tests/tool-registry.test.ts` | 9 | pass |
+| Claude adapter | `tests/unit/agents/claude/adapter.test.ts` | 10 | pass |
+| Codex adapter | `tests/unit/agents/codex/adapter.test.ts` | 10 | pass |
+| OpenCode adapter | `tests/unit/agents/opencode/adapter.test.ts` | 10 | pass |
 | Blueprint validator | `tests/unit/blueprint/validator.test.ts` | 6 | pass |
-| OpenCode adapter | `tests/unit/agents/opencode/adapter.test.ts` | 8 | pass |
-| Codex adapter | `tests/unit/agents/codex/adapter.test.ts` | 8 | pass |
-| Claude adapter | `tests/unit/agents/claude/adapter.test.ts` | 8 | pass |
-| Approval manager | `tests/unit/security/approval-manager.test.ts` | 12 | pass |
-| Policy engine | `tests/unit/security/policy-engine.test.ts` | 8 | pass |
-| Isolation probe (diagnostic only) | `tests/unit/security/isolation-probe.test.ts` | 4 | pass |
-| Host-native execution | `tests/unit/security/host-execution.test.ts` | 6 | pass |
-| SEC policy tests | `tests/unit/security/sec-policy.test.ts` | 14 | pass |
+| Git service | `tests/unit/core/git-service.test.ts` | 13 | pass |
+| Persistence multiprocess | `tests/unit/core/persistence-multiprocess.test.ts` | 2 | pass |
+| Persistence (sql.js) | `tests/unit/core/persistence.test.ts` | 11 | pass |
+| State machine | `tests/unit/core/state-machine.test.ts` | 8 | pass |
+| Task manager | `tests/unit/core/task-manager.test.ts` | 12 | pass |
+| Task orchestration store | `tests/unit/core/task-orchestration-store.test.ts` | 14 | pass |
 | Dashboard auth | `tests/unit/dashboard/auth.test.ts` | 8 | pass |
-| MCP integration | `tests/unit/mcp/opencode-integration.test.ts` | 14 | pass |
+| DSH bridge | `tests/unit/deepseek-harness-bridge.test.ts` | 11 | pass |
+| MIZ plugin permissions | `tests/unit/mcp/miz-plugin.test.ts` | 5 | pass |
+| MCP integration | `tests/unit/mcp/opencode-integration.test.ts` | 23 | pass |
+| Approval manager | `tests/unit/security/approval-manager.test.ts` | 12 | pass |
+| Host-native execution | `tests/unit/security/host-execution.test.ts` | 6 | pass |
+| Isolation probe (diagnostic only) | `tests/unit/security/isolation-probe.test.ts` | 4 | pass |
+| Policy engine | `tests/unit/security/policy-engine.test.ts` | 8 | pass |
+| SEC policy tests | `tests/unit/security/sec-policy.test.ts` | 14 | pass |
+| UAB security regressions | `tests/unit/security/security-regression.test.ts` | 7 | pass |
+| UAB operational regressions | `tests/unit/security/uab-module-regression.test.ts` | 8 | pass |
 | Verification engine | `tests/unit/verification/verification-engine.test.ts` | 5 | pass |
-| **Total** | | **143** | **143 pass** |
+| **Total** | | **243** | **243 pass** |
 
 ## Live runtime smoke tests
 
@@ -57,6 +73,7 @@ In addition to unit tests, the following were verified against the compiled `dis
 - Adapter tests mock `node:child_process` (`spawn`, `execFileSync`) because no real agent CLI invocation is required for unit-level contract testing.
 - The isolation probe tests mock `execFileSync` to simulate command output without touching the host.
 - Dashboard auth tests cover session CRUD, validity, revocation, cleanup, and per-IP rate limiting.
+- UAB regression tests cover policy bypass, tenant isolation, approval binding, cache immutability, nested schema validation, authorization TOCTOU isolation, secret redaction, token verification, backup verification, provider failover and broker response correlation.
 
 ## Security test cases (SEC)
 
