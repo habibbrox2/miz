@@ -1,10 +1,12 @@
-/**
+﻿/**
  * MIZ policy engine.
  *
- * Default-DENY allowlist enforcement per docs/specifications/complete-mvp-implementation-master-instruction.md §6.G (§300-312):
+ * Default-DENY allowlist enforcement per docs/specifications/complete-mvp-implementation-master-instruction.md Â§6.G (Â§300-312):
  * project allowlists, path restrictions, excluded paths, operation restrictions,
  * command policies, agent permissions, approval validation, session expiry,
  * task cancellation. Default policy: DENY.
+ *
+ * Tool-specific argument validation and approval routing are delegated to the registry and broker layers.
  */
 
 import path from "node:path";
@@ -90,29 +92,45 @@ export function isDevicePath(targetPath: string): boolean {
   );
 }
 
+// Re-export shared types from policy-types for consumers importing from this module.
+export type {
+  AgentPermission,
+  CommandPolicy,
+  ExcludedPathEntry,
+  OperationType,
+  PathAllowlistEntry,
+  PolicyEngineConfig,
+  PolicyEvaluation,
+  PolicyRule,
+} from "./policy-types.js";
+export { DEFAULT_POLICY_DECISION } from "./policy-types.js";
+
+/**
+ * Base MIZ policy engine.
+ *
+ * Default-DENY allowlist enforcement.
+ */
 export class PolicyEngine {
-  private config: PolicyEngineConfig;
+  protected config: PolicyEngineConfig;
 
   constructor(config: PolicyEngineConfig) {
-    this.config = config;
+    if (!config || config.defaultDecision !== "DENY") throw new Error("PolicyEngine requires an explicit DENY default decision");
+    for (const key of ["projectAllowlist", "excludedPaths", "operationRules", "commandPolicies", "agentPermissions"] as const) {
+      if (!Array.isArray(config[key])) throw new Error(`PolicyEngine config ${key} must be an array`);
+    }
+    this.config = structuredClone(config);
   }
 
-  /**
-   * Evaluate whether an operation is allowed under the current policy.
-   * Default: DENY.
-   */
   evaluate(
     operation: OperationType,
     target: string,
     agent: AgentPermission["agent"],
     projectId: string,
   ): PolicyEvaluation {
-    // 1. Default deny
     let decision: PolicyEvaluation["decision"] = DEFAULT_POLICY_DECISION;
     let reason = `Default deny for operation ${operation}`;
     let ruleId: string | undefined;
 
-    // 2. Check excluded paths first (exclusions override allowlists)
     let canonical: string;
     try {
       if (isDevicePath(target)) {
@@ -138,7 +156,6 @@ export class PolicyEngine {
       return { decision: "DENY", ruleId: "INVALID_PATH", reason: "Cannot canonicalize target path" };
     }
 
-    // 3. Check project allowlist (boundary-safe; terminal.execute targets executable, checked via validateCommand)
     const inAllowlist = this.config.projectAllowlist.some((entry) => {
       try {
         return isPathUnderPrefix(canonical, entry.pathPrefix);
@@ -150,16 +167,19 @@ export class PolicyEngine {
       return { decision: "DENY", ruleId: "NOT_IN_ALLOWLIST", reason: "Target outside project allowlist" };
     }
 
-    // 4. Check operation rules
-    const opRule = this.config.operationRules.find((r) => r.operation === operation && r.enabled);
+    const matchingRules = this.config.operationRules.filter((r) => r.operation === operation && r.enabled);
+    const opRule = matchingRules.find((rule) => rule.effect === "DENY")
+      ?? matchingRules.find((rule) => rule.effect === "ALLOW");
     if (opRule) {
       decision = opRule.effect;
       reason = opRule.reason;
       ruleId = opRule.id;
     }
 
-    // 5. Check agent permission for this operation
     const agentPerm = this.config.agentPermissions.find((p) => p.agent === agent);
+    if (!agentPerm) {
+      return { decision: "DENY", ruleId: "AGENT_NOT_REGISTERED", reason: "Agent has no explicit permission record" };
+    }
     if (agentPerm) {
       if (!agentPerm.allowedProjects.includes(projectId)) {
         return { decision: "DENY", ruleId: "AGENT_PROJECT_DENIED", reason: "Agent not authorized for project" };
@@ -177,7 +197,6 @@ export class PolicyEngine {
     return { decision, ruleId, reason };
   }
 
-  /** Validate a command policy: executable, args, working directory, environment. */
   validateCommand(
     executable: string,
     args: ReadonlyArray<string>,
@@ -239,6 +258,16 @@ export class PolicyEngine {
   }
 
   getConfig(): PolicyEngineConfig {
-    return this.config;
+    return structuredClone(this.config);
   }
 }
+/**
+ * Extended policy engine compatibility type.
+ *
+ * The previous implementation duplicated policy evaluation and returned ALLOW
+ * from tool-specific branches without enforcing the base engine's agent/project
+ * permissions. Keep one authoritative default-DENY implementation instead.
+ * Actual execution authorization remains the responsibility of ApprovalManager
+ * and the operation-specific brokers.
+ */
+export class PolicyEngineExtended extends PolicyEngine {}
