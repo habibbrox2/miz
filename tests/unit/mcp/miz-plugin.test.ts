@@ -97,6 +97,21 @@ describe("Made in Zinjira persistent orchestration plugin", () => {
       expect((await h.store.listQueue({ projectId: "plugin-test" }))[0].status).toBe("cancelled");
     } finally { cleanup(); }
   });
+  it("allows normalized MIZ queue tools to bootstrap the execution lease", async () => {
+    const h = harness(); const cleanup = await (plugin as any).setup(h.ctx);
+    try {
+      for (const actionName of [
+        "miz_miz_queue_claim_next",
+        "miz_made_in_zinjira_queue_resume_ack",
+        "miz_queue_lock_status",
+      ]) {
+        const action: any = { sessionID: "session-a", action: actionName, resources: ["*"], effect: "allow" };
+        await h.permission()(action);
+        expect(action.effect).toBe("allow");
+      }
+    } finally { cleanup(); }
+  });
+
   it("denies mutation permission without a valid lease", async () => {
     const h = harness(); const cleanup = await (plugin as any).setup(h.ctx);
     try {
@@ -104,6 +119,9 @@ describe("Made in Zinjira persistent orchestration plugin", () => {
       await h.permission()(action);
       expect(action.effect).toBe("deny");
       expect(action.message).toContain("execution lease");
+      const spoofed: any = { sessionID: "other-session", action: "write", resources: ["src/miz_miz_queue_claim_next.ts"], effect: "allow" };
+      await h.permission()(spoofed);
+      expect(spoofed.effect).toBe("deny");
     } finally { cleanup(); }
   });
 });

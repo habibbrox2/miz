@@ -8,8 +8,9 @@ import {
 } from "../../src/core/task-orchestration-store.js";
 
 const MUTATING_ACTION = /(^|[\s./:_-])(write|edit|patch|bash|shell|terminal|execute)([\s./:_-]|$)/i;
-const QUEUE_TOOL_PREFIXES = ["miz.queue.", "miz.queue.", "specweft.queue."];
-const isQueueTool = (name: string) => QUEUE_TOOL_PREFIXES.some((prefix) => name.toLowerCase().includes(prefix));
+const QUEUE_TOOL_PREFIXES = ["miz_miz_queue_", "miz_made_in_zinjira_queue_", "miz_queue_", "miz.queue.", "specweft.queue."];
+const isQueueTool = (name: string) =>
+  name.toLowerCase().split(/[\s,:]+/).some((token) => QUEUE_TOOL_PREFIXES.some((prefix) => token.startsWith(prefix)));
 const MUTATING_TOOL = /(write|edit|patch|bash|shell|terminal|apply.?patch)/i;
 // Consecutive automatic re-deliveries of the same task after its turn ends
 // without an explicit release. Bounded so a finished/blocked turn cannot loop.
