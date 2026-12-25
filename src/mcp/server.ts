@@ -20,8 +20,13 @@ import {
   defaultOrchestrationStatePath,
   defaultPersistenceDbPath,
 } from "../core/task-orchestration-store.js";
+import path from "node:path";
 import { ApprovalManager } from "../security/approval-manager.js";
 import { OpencodeIntegration } from "./opencode-integration.js";
+import {
+  createProductionMcpSecurityRuntime,
+  extractMcpRuntimeContext,
+} from "./uab-runtime.js";
 
 async function main() {
   const orchestrationStatePath = defaultOrchestrationStatePath();
@@ -72,6 +77,26 @@ async function main() {
     orchestrationStore,
   });
 
+  const auditLogPath =
+    process.env.MIZ_AUDIT_LOG_PATH ||
+    path.join(path.dirname(orchestrationStatePath), "audit", "audit.jsonl");
+  const securityRuntime = createProductionMcpSecurityRuntime({
+    auditLogPath,
+    approvalManager,
+    policyVersion: "1.0",
+    identity: {
+      providerId: process.env.MIZ_IDENTITY_PROVIDER_ID || "miz-local",
+      issuer: process.env.MIZ_IDENTITY_ISSUER || "miz-local",
+      name: "MIZ Identity",
+      clientId: process.env.MIZ_IDENTITY_CLIENT_ID || undefined,
+      secret: process.env.MIZ_IDENTITY_TOKEN_SECRET || undefined,
+    },
+    requireIdentityToken:
+      process.env.MIZ_REQUIRE_IDENTITY_TOKEN === "1" ||
+      process.env.MIZ_REQUIRE_IDENTITY_TOKEN === "true",
+    localPrincipalId: process.env.MIZ_LOCAL_PRINCIPAL_ID || "local-user",
+  });
+
   const server = new Server(
     { name: "miz", version: "0.3.0" },
     { capabilities: { tools: {} } },
@@ -83,7 +108,13 @@ async function main() {
 
   server.setRequestHandler(CallToolRequestSchema, async (request) => {
     const { name, arguments: args } = request.params;
-    const result = await integration.callTool(name as string, args ?? {});
+    const toolArgs = (args ?? {}) as Record<string, unknown>;
+    const result = await securityRuntime.runToolCall({
+      name: name as string,
+      args: toolArgs,
+      context: extractMcpRuntimeContext(request.params, toolArgs),
+      dispatch: () => integration.callTool(name as string, args ?? {}),
+    });
     if (result.ok) {
       return {
         content: [{ type: "text", text: JSON.stringify(result.data, null, 2) }],

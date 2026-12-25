@@ -88,20 +88,21 @@ The host-native command runner enforces a wall-clock timeout, bounds captured st
 | Resource exhaustion by runaway child process | Medium | Medium | Partial — timeout/output cap and best-effort tree termination |
 | Secrets accidentally logged | Low | Low | Audit log is metadata-only; external process logs still require review |
 
-## 9. Universal Agent Bridge and enterprise modules require production adapters
+## 9. Universal Agent Bridge and enterprise module adapters
 
-The UAB and enterprise modules added in v0.3.0 are hardened module-level APIs. They are not yet wired end-to-end into the production MCP runtime.
+The production MCP runtime (`src/mcp/uab-runtime.ts`) now wires the UAB and enterprise modules around every MCP tool call and brokered tool invocation:
 
-- `IdentityProvider` has no built-in OIDC/JWT/SAML verifier and denies authentication until a cryptographic verifier is injected.
-- `DisasterRecovery` stores metadata only. Backup bytes, checksum verification, and replication require injected storage and replication adapters.
-- `AuditLogger` is an in-memory bounded buffer with secret redaction. It is not a durable or tamper-evident compliance archive; connect an append-only external sink for production.
-- `MCPIntegration` is deny-by-default. It cannot execute a handler until a trusted authorization callback from the broker or `ApprovalManager` is supplied.
+- `IdentityProvider` uses the HS256 JWT verifier adapter (`MIZ_IDENTITY_TOKEN_SECRET`, `MIZ_IDENTITY_ISSUER`, `MIZ_IDENTITY_PROVIDER_ID`, optional `MIZ_IDENTITY_CLIENT_ID`). Set `MIZ_REQUIRE_IDENTITY_TOKEN=1` to require a verified token for every call; without it, local stdio calls use the `local-user` principal. A different OIDC/JWKS verifier can be injected instead.
+- `AuditLogger` writes JSON Lines to `${stateDir}/audit/audit.jsonl` (or `MIZ_AUDIT_LOG_PATH`) with fsync. If the durable write fails, the tool call is denied before dispatch. This append-only file is not a tamper-evident compliance archive; ship it to an external append-only store when compliance requires that property.
+- `MCPIntegration` uses an `ApprovalManager`-backed authorization gate. Brokered tools require an approved, single-use approval bound to the exact call; the gate atomically consumes it before the handler runs.
+- RBAC controls per-tool permissions, `PolicyIsolation` checks configured project scopes, and `EnterprisePolicyEngine` checks mapped git operations when a tenant context is supplied.
+- `DisasterRecovery` still stores metadata only. Backup bytes, checksum verification, and replication require injected storage and replication adapters.
 - The stateless `PolicyEvaluationBroker.processDecision` always denies by design. Use `ApprovalManager` for authenticated, expiring, single-use approvals.
 - `OpenCodeDesktopIntegration` is presentation state only and cannot approve or execute operations.
 
-**Risk:** Treating these modules as a complete enterprise security boundary without the injected adapters would give a false sense of protection.
+**Risk:** The default local stdio principal receives the admin role, and enterprise policy checks apply only to mapped operations with a tenant context. A deployment that needs strict per-caller control must require identity tokens and configure RBAC assignments, tenant policy, and project isolation.
 
-**Mitigation:** Wire trusted adapters before production use and keep the native host execution limitation in mind.
+**Mitigation:** Require identity tokens in shared environments, configure RBAC and policy scopes for all projects, ship audit logs to an append-only store, and keep the native host execution limitation in mind.
 
 ## Release readiness
 

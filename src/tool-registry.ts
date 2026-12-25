@@ -665,6 +665,21 @@ export interface MCPOperationResult {
   metadata?: Record<string, any>;
 }
 
+/** Approval proof supplied by a trusted caller for an MCPIntegration invocation. */
+export interface MCPApprovalAuthorizationProof {
+  readonly approvalId: string;
+  readonly nonce: string;
+  readonly taskId: string;
+  readonly projectId: string;
+  readonly agentSessionId: string;
+  readonly decidedBy?: string;
+}
+
+/** Optional invocation metadata supplied by a trusted broker runtime. */
+export interface MCPInvocationOptions {
+  readonly authorization?: MCPApprovalAuthorizationProof;
+}
+
 /** MCP tool invocation context */
 export interface MCPInvocationContext {
   /** Agent making the request */
@@ -675,10 +690,12 @@ export interface MCPInvocationContext {
   originalArgs: Record<string, any>;
   /** Request correlation ID */
   correlationId: string;
+  /** Optional approval proof for the trusted authorization gate. */
+  authorization?: MCPApprovalAuthorizationProof;
 }
 
 /** MCP tool handler function type */
-type MCPToolHandler = (
+export type MCPToolHandler = (
   tool: ApprovalClass,
   args: Record<string, any>,
   context: MCPInvocationContext,
@@ -749,6 +766,7 @@ export class MCPIntegration {
     agent: "opencode" | "codex" | "claude",
     workingDirectory: string,
     correlationId?: string,
+    options?: MCPInvocationOptions,
   ): Promise<MCPOperationResult> {
     // Snapshot caller-owned input before the first await to prevent TOCTOU mutation.
     if (typeof workingDirectory !== "string" || !workingDirectory.trim()) return { success: false, error: "Working directory is required" };
@@ -783,11 +801,13 @@ export class MCPIntegration {
     }
 
     // Build invocation context
+    const authorization = options?.authorization ? { ...options.authorization } : undefined;
     const context: MCPInvocationContext = {
       agent,
       workingDirectory,
       originalArgs: structuredClone(requestArgs),
       correlationId: typeof correlationId === "string" && correlationId.length >= 8 && correlationId.length <= 128 ? correlationId : crypto.randomUUID(),
+      ...(authorization ? { authorization } : {}),
     };
 
     // Require explicit authorization before invoking any side-effecting handler.
@@ -795,12 +815,20 @@ export class MCPIntegration {
     // arguments or context that the other one sees (approval TOCTOU protection).
     try {
       const authArgs = structuredClone(requestArgs);
-      const authContext: MCPInvocationContext = { ...context, originalArgs: structuredClone(requestArgs) };
+      const authContext: MCPInvocationContext = {
+        ...context,
+        originalArgs: structuredClone(requestArgs),
+        ...(authorization ? { authorization: { ...authorization } } : {}),
+      };
       if (!(await this.authorize(tool, authArgs, authContext))) {
         return { success: false, error: "Authorization denied: no valid broker approval was provided" };
       }
       const handlerArgs = structuredClone(requestArgs);
-      const handlerContext: MCPInvocationContext = { ...context, originalArgs: structuredClone(requestArgs) };
+      const handlerContext: MCPInvocationContext = {
+        ...context,
+        originalArgs: structuredClone(requestArgs),
+        ...(authorization ? { authorization: { ...authorization } } : {}),
+      };
       return await handler(tool, handlerArgs, handlerContext);
     } catch (error: unknown) {
       return {
