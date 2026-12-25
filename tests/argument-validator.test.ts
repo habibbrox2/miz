@@ -57,4 +57,22 @@ describe("ArgumentValidator", () => {
     expect(results[0].valid).toBe(true);
     expect(results[1].valid).toBe(false);
   });
+
+  it("does not expose mutable cache entries and rejects unserializable arguments", async () => {
+    const validator = createArgumentValidator();
+    const args = { command: "node", workingDirectory: "F:/workspace" };
+    const first = await validator.validate("terminal.execute", args);
+    expect(first.valid).toBe(true);
+    first.valid = false;
+    first.approved = true;
+    const second = await validator.validate("terminal.execute", args);
+    expect(second.valid).toBe(true);
+    expect(second.approved).toBe(false);
+
+    const cyclic: Record<string, unknown> = {};
+    cyclic.self = cyclic;
+    const invalid = await validator.validate("terminal.execute", cyclic);
+    expect(invalid.valid).toBe(false);
+    expect(invalid.approved).toBe(false);
+  });
 });
