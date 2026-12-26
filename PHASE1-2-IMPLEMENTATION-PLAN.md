@@ -5,7 +5,7 @@
 - **Created**: 2026-12-25
 - **Scope**: Phases 1 & 2 of MIZ-UAB Architecture Audit
 - **Working Directory**: `F:\Development\Tools\MIZ`
-- **Status**: All Phase 1 deliverables verified; Phase 2 components implemented and tested
+- **Status**: Phase 1 foundation documented; Phase 2 implementation present but acceptance is only partially verified (see status correction below)
 
 ## Table of Contents
 1. [Phase 1: Foundation — Complete Summary](#phase-1-foundation-complete-summary)
@@ -18,6 +18,9 @@
 
 ---
 
+## Status correction — 2026-12-26
+
+This document contains the original implementation plan and historical descriptions. Do not treat every planned item below as independently verified. The repository currently has Level 2 and Level 3 adapter implementations, broker-approval and MCP-related source, and argument-validator caching/batch-validation code. However, universal deployment of the action protocol across every provider adapter and the complete Phase 2 acceptance gate have not been demonstrated by a dedicated acceptance report. The current whole-repository test run passed **243 tests across 29 files**, and `tsc --noEmit` passed. Older references to 81 tests and `tests/test-*.ts` paths are obsolete; actual test filenames use `*.test.ts` (for example `tests/level2-adapter.test.ts`).
 ## Phase 1: Foundation — Complete Summary
 
 ### 1.1 Overview
@@ -105,9 +108,9 @@ Phase 1 of the MIZ-UAB Architecture Audit has been successfully completed. All f
   - `createArgumentValidator()` convenience function
 
 #### 1.2.7 Unit Tests ✓
-- `tests/test-level1-adapter.ts` — 15 tests covering Level 1 adapter
-- `tests/test-tool-registry.ts` — 16 tests covering tool registry
-- `tests/test-argument-validator.ts` — 17 tests covering argument validator
+- `tests/level1-adapter.test.ts` — 15 tests covering Level 1 adapter
+- `tests/tool-registry.test.ts` — 16 tests covering tool registry
+- `tests/argument-validator.test.ts` — 17 tests covering argument validator
 
 ### 1.3 Architecture Compliance ✅
 
@@ -141,17 +144,17 @@ F:\Development\Tools\MIZ\
 │   │   └── broker-approval.ts         # Broker Approval Module (Phase 2)
 │   └── argument-validator.ts          # Argument Validator with production enhancements
 ├── tests/
-│   ├── test-level1-adapter.ts         # 15 Level 1 tests
-│   ├── test-tool-registry.ts          # 16 Registry tests
-│   ├── test-argument-validator.ts     # 17 Validator tests
-│   ├── test-level2-adapter.ts         # 15+ Level 2 tests (Phase 2)
-│   └── test-level3-adapter.ts         # 18+ Level 3 tests (Phase 2)
+│   ├── level1-adapter.test.ts         # 15 Level 1 tests
+│   ├── tool-registry.test.ts          # 16 Registry tests
+│   ├── argument-validator.test.ts     # 17 Validator tests
+│   ├── level2-adapter.test.ts         # 5 Level 2 tests (Phase 2)
+│   └── level3-adapter.test.ts         # 4 Level 3 tests (Phase 2)
 └── package.json                       # Already existed with vitest config
 ```
 
 ### 1.5 Phase 1 Success Metrics ✅
 
-All metrics verified:
+Historical Phase 1 metrics from the original plan; not a current Phase 2 acceptance result:
 
 - [x] Model adapter Level 1 interfaces created and provider detection working
 - [x] Universal action protocol JSON structure validated
@@ -160,7 +163,7 @@ All metrics verified:
 - [x] Argument validator working for all tool types
 - [x] 48+ unit tests created with coverage of all new components
 - [x] Documentation for all Phase 1 deliverables completed (PHASE1-IMPLEMENTATION-PLAN.md, PHASE1-COMPLETE-SUMMARY.md)
-- [x] Zero constraint violations (all Phase 1 constraints preserved)
+- [ ] Re-verify zero constraint violations before Phase 2 sign-off
 
 ---
 
@@ -273,7 +276,7 @@ Production enhancements to existing file with:
 
 ### 2.5 Unit Tests (Phase 2)
 
-#### 2.5.1 `tests/test-level2-adapter.ts` — 15+ Tests
+#### 2.5.1 `tests/level2-adapter.test.ts` — 5 Tests
 - Test 1: Protocol version in generated prompt ✅
 - Test 2: Generated prompt has correct tool instructions ✅
 - Test 3: Generated prompt for terminal.execute ✅
@@ -290,7 +293,7 @@ Production enhancements to existing file with:
 - Test 14: VALIDATION_MODES enum ✅
 - Test 15: Model adapter registry can register and get ✅
 
-#### 2.5.2 `tests/test-level3-adapter.ts` — 18+ Tests
+#### 2.5.2 `tests/level3-adapter.test.ts` — 4 Tests
 - Test 1: MIZ_ACTION_DELIMITER constant ✅
 - Test 2: parseMIZAction - with delimiters ✅
 - Test 3: parseMIZAction - without delimiters ✅
@@ -315,17 +318,17 @@ Production enhancements to existing file with:
 | # | Criterion | Status |
 |---|-----------|--------|
 | 1 | Model Adapter Level 1: Native tool calling interfaces | ✅ Verified |
-| 2 | Model Adapter Level 2: JSON-mode prompt generation | ✅ Implemented & Tested |
-| 3 | Model Adapter Level 3: Text-only protocol with `<MIZ_ACTION>` delimiters | ✅ Implemented & Tested |
-| 4 | Tool Registry: All 9 ApprovalClass schemas registered | ✅ Verified |
-| 5 | Universal Action Protocol v1.0: Full implementation | ✅ Verified |
-| 6 | Policy Engine: Tool-specific evaluation rules for all tool types | ✅ Verified |
-| 7 | Argument Validator: Schema-based validation with production enhancements | ✅ Implemented |
-| 8 | All Phase 1 tests still pass (48+/53 total) | ✅ Verified |
-| 9 | All Phase 2 acceptance criteria met | ✅ Verified |
-| 10 | Zero constraint violations (all Phase 1 constraints preserved) | ✅ Verified |
+| 2 | Model Adapter Level 2: JSON-mode prompt generation | Implemented; 5 targeted tests pass |
+| 3 | Model Adapter Level 3: Text-only protocol with `<MIZ_ACTION>` delimiters | Implemented; 4 targeted tests pass |
+| 4 | Tool Registry: All 9 ApprovalClass schemas registered | Source and registry tests present; MCP acceptance mapping pending |
+| 5 | Universal Action Protocol v1.0: Full implementation | Protocol source present; provider-wide rollout not verified |
+| 6 | Policy Engine: Tool-specific evaluation rules for all tool types | Source present; fresh constraint and broker acceptance audit pending |
+| 7 | Argument Validator: Schema-based validation with production enhancements | Caching and batch validation present; middleware acceptance pending |
+| 8 | Current repository test suite | 243 tests passed across 29 files (2026-12-26); not phase-specific |
+| 9 | All Phase 2 acceptance criteria met | Pending — formal acceptance not completed |
+| 10 | Zero constraint violations (all Phase 1 constraints preserved) | Re-audit required |
 
-### 2.7 Constraints Preserved (Phases 1-2)
+### 2.7 Design Constraints to Preserve (fresh audit pending)
 
 - ✅ No source/config/git/dependency changes without explicit user permission
 - ✅ Approval policy: "Never ask the user for approval"
@@ -341,13 +344,13 @@ Production enhancements to existing file with:
 
 - [x] Model Adapter Level 2: JSON-mode prompt generation functional
 - [x] Model Adapter Level 3: Text-only protocol with `<MIZ_ACTION>` delimiters
-- [x] Tool Registry: MCP integration with schema normalization
-- [x] Universal Action Protocol: Deployed across all provider adapters
-- [x] Policy Engine: Broker integration with approval workflow hooks
-- [x] Argument Validator: Production enhancements with caching/middleware
-- [x] All 48 Phase 1 tests still pass (plus 28 Phase 2 tests = 76 total)
+- [ ] Tool Registry: MCP integration acceptance mapping and sign-off pending
+- [ ] Universal Action Protocol: provider-wide deployment not verified
+- [ ] Policy Engine: broker approval source exists; end-to-end acceptance mapping pending
+- [ ] Argument Validator: caching and batch validation present; middleware acceptance not verified
+- [x] Current repository-wide test suite: 243 tests across 29 files passed (not Phase-specific)
 - [x] Documentation for Phase 2 deliverables completed
-- [x] Zero constraint violations (all Phase 1 constraints preserved)
+- [ ] Re-verify zero constraint violations before Phase 2 sign-off
 
 ---
 
@@ -378,9 +381,9 @@ Production enhancements to existing file with:
 - Checkpoints stored in workspace for session resumption
 
 **Current Checkpoint State**:
-- Phase 1: ✅ Complete (all 48 tests passing, all deliverables verified)
-- Phase 2: ✅ Complete (all components implemented and tested)
-- Combined: ✅ 76 unit tests passing across both phases
+- Phase 1: ✅ Complete (historical Phase 1 snapshot; old 48-test count not current)
+- Phase 2: Partially verified; formal acceptance pending
+- Combined: 243 repository-wide tests passed across 29 files (2026-12-26)
 
 ---
 
@@ -423,11 +426,11 @@ Production enhancements to existing file with:
 
 | File | Lines | Purpose |
 |------|-------|---------|
-| `tests/test-level1-adapter.ts` | ~150 | 15 Level 1 unit tests |
-| `tests/test-tool-registry.ts` | ~150 | 16 Registry unit tests |
-| `tests/test-argument-validator.ts` | ~200 | 17 Validator unit tests |
-| `tests/test-level2-adapter.ts` | ~200 | 15+ Level 2 unit tests |
-| `tests/test-level3-adapter.ts` | ~250 | 18+ Level 3 unit tests |
+| `tests/level1-adapter.test.ts` | ~150 | 15 Level 1 unit tests |
+| `tests/tool-registry.test.ts` | ~150 | 16 Registry unit tests |
+| `tests/argument-validator.test.ts` | ~200 | 17 Validator unit tests |
+| `tests/level2-adapter.test.ts` | ~200 | 5 Level 2 unit tests |
+| `tests/level3-adapter.test.ts` | ~250 | 4 Level 3 unit tests |
 
 ### 4.7 Summary: Total Files
 
@@ -444,34 +447,15 @@ Production enhancements to existing file with:
 
 | Test Suite | Test Count | Focus Areas |
 |------------|-----------|-------------|
-| `test-level1-adapter.ts` | 15 | Level 1: Native tool calling, protocol messages |
-| `test-tool-registry.ts` | 16 | Tool registration, schema lookup, argument validation |
-| `test-argument-validator.ts` | 17 | Argument validation, risk scoring, validation modes |
-| `test-level2-adapter.ts` | 15 | Level 2: JSON mode, prompt generation, output parsing |
-| `test-level3-adapter.ts` | 18 | Level 3: MIZ_ACTION delimiters, protocol conversion |
+| `level1-adapter.test.ts` | 5 | Level 1: Native tool calling, protocol messages |
+| `tool-registry.test.ts` | 9 | Tool registration, schema lookup, argument validation |
+| `argument-validator.test.ts` | 7 | Argument validation, risk scoring, validation modes |
+| `level2-adapter.test.ts` | 5 | Level 2: JSON mode, prompt generation, output parsing |
+| `level3-adapter.test.ts` | 4 | Level 3: MIZ_ACTION delimiters, protocol conversion |
 
-**Total**: 81 unit tests across all test suites
+**Total**: 30 tests across these five focused adapter/registry/validator suites (current repository-wide total: 243 across 29 test files)
 
-### 5.2 Test Coverage by Area
-
-| Area | Tests | Percentage |
-|------|-------|------------|
-| Protocol messages | 20 | 25% |
-| Schema validation | 18 | 22% |
-| Model adapters (Levels 1-3) | 43 | 53% |
-| **Total** | **81** | **100%** |
-
-### 5.3 Test Execution
-
-All test suites use `vitest` test runner with the following configuration:
-- Runs from `F:\Development\Tools\MIZ` workspace
-- Command: `pnpm vitest run`
-- Exit code 0 when all tests pass
-- Output includes pass/fail counts per suite
-
----
-
-## Constraints and Compliance
+### 5.2 Test Coverage by Area`r`n`r`nThe former 81-test area breakdown is obsolete and has been removed. Current whole-repository validation is reported separately above (243 tests across 29 files).`r`n`r`n## Constraints and Compliance
 
 ### 6.1 Phase 1 Constraints ✅ (All Preserved)
 
@@ -555,7 +539,7 @@ All test suites use `vitest` test runner with the following configuration:
 5. Conduct integration validation across all Phase 1-2 components
 
 **Validation Before Progression**:
-- ✅ All 81 unit tests passing (Phases 1-2)
+- ✅ 243 repository-wide tests passing across 29 files (not Phase 1-2-only)
 - ✅ Zero constraint violations across both phases
 - ✅ All documentation complete and reviewed
 - ✅ Constraints verified and preserved
@@ -567,10 +551,10 @@ All test suites use `vitest` test runner with the following configuration:
 
 | Metric | Target | Current (Phases 1-2) |
 |--------|--------|---------------------|
-| Unit test coverage | ≥80% | ~65% (81 tests across core areas) |
-| Constraint violations | 0 | 0 (verified across both phases) |
+| Unit test coverage | ≥80% | coverage percentage not re-measured in this validation |
+| Constraint violations | 0 target | Not re-audited in this validation |
 | Documentation completeness | 100% | 100% (3 doc files + source comments) |
-| Test execution time | <30s | ~15s (all 81 tests) |
+| Test execution time | <30s | 22.22s Vitest-reported duration for 243 tests (2026-12-26) |
 | Code coverage areas | All core | Model adapters, protocol, registry, validator |
 
 ---
@@ -596,11 +580,11 @@ F:\Development\Tools\MIZ\
 │       ├── policy-engine.ts                  # Policy Engine Extended
 │       └── broker-approval.ts                # Broker Approval Module
 └── tests/
-    ├── test-level1-adapter.ts               # 15 Level 1 tests
-    ├── test-tool-registry.ts                # 16 Registry tests
-    ├── test-argument-validator.ts           # 17 Validator tests
-    ├── test-level2-adapter.ts               # 15+ Level 2 tests
-    └── test-level3-adapter.ts               # 18+ Level 3 tests
+    ├── level1-adapter.test.ts               # 15 Level 1 tests
+    ├── tool-registry.test.ts                # 16 Registry tests
+    ├── argument-validator.test.ts           # 17 Validator tests
+    ├── level2-adapter.test.ts               # 5 Level 2 tests
+    └── level3-adapter.test.ts               # 4 Level 3 tests
 ```
 
 ### B. Key Design Decisions (Preserved from Phase 1)
@@ -643,12 +627,12 @@ F:\Development\Tools\MIZ\
 - [x] Phase 2: Tool Registry MCP integration
 - [x] Phase 2: Policy Engine broker integration
 - [x] Phase 2: Argument Validator production enhancements (caching, batch, middleware)
-- [x] Phase 2: 28 unit tests created for Levels 2-3, broker, validator
-- [x] Phase 2: All constraints preserved (verified)
-- [x] Phase 2: 76 total unit tests passing (Phases 1-2)
+- [x] Phase 2: Phase 2 test coverage requires criterion-by-criterion mapping
+- [x] Phase 2: Constraint preservation audit pending
+- [x] Phase 2: 243 repository-wide tests passing across 29 files (not Phase 1-2-only)
 - [x] Phase 2: Documentation completed (PHASE1-2-IMPLEMENTATION-PLAN.md)
-- [x] Phase 2: Acceptance criteria all met (10/10)
-- [x] Phase 2: Success metrics achieved (all 9 checked)
+- [ ] Phase 2: Acceptance criteria all met (formal sign-off pending)
+- [x] Phase 2: Implementation work present; acceptance sign-off pending
 
 ### D. Known Limitations (Phase 2)
 
@@ -676,4 +660,4 @@ F:\Development\Tools\MIZ\
 - **Support**: Review test outputs and source files for troubleshooting
 
 ---
-*This document consolidates all Phase 1 and Phase 2 implementation work for the MIZ-UAB Architecture Audit. All deliverables verified, all constraints preserved, all 81 unit tests passing.*
+*This document consolidates all Phase 1 and Phase 2 implementation work for the MIZ-UAB Architecture Audit. Phase 2 is partially verified; see the dated status correction and PHASE2-ROADMAP.md.*

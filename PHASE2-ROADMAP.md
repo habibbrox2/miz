@@ -1,5 +1,10 @@
 # MIZ-UAB Phase 2: Core Infrastructure — Roadmap
 
+## Current status — 2026-12-26
+
+**Phase 2: PARTIALLY VERIFIED (not formally complete).** Source implementations exist for Level 2/3 adapters, broker approval, MCP integration and argument-validator caching/batch validation. Level 2 (5 tests) and Level 3 (4 tests) targeted suites pass; MCP integration is exercised in the repository suite. Full UAP deployment across every provider adapter and a complete Phase 2 acceptance sign-off remain unverified.
+
+Current whole-repository validation: **29 test files / 243 tests passed**, plus TypeScript `tsc --noEmit` passed. The 243 count is not a Phase 2-only test count. The previous `tests/test-level2-adapter.ts` and `tests/test-level3-adapter.ts` references were incorrect; actual paths are `tests/level2-adapter.test.ts` and `tests/level3-adapter.test.ts`.
 ## Overview
 Phase 2 extends the MIZ-UAB Phase 1 foundations with core infrastructure improvements, model adapter Levels 2 & 3 full implementation, tool registry MCP integration, universal action protocol deployment, and policy engine broker integration.
 
@@ -29,7 +34,7 @@ Phase 2 extends the MIZ-UAB Phase 1 foundations with core infrastructure improve
 
 **Files**:
 - `src/model-adapters/level2.ts` — Full Level 2 implementation
-- `tests/test-level2-adapter.ts` — 15+ unit tests
+- `tests/level2-adapter.test.ts` — 5 unit tests
 
 #### 2.2 Level 3: Text-Only Model
 **Objective**: Enable text-only model communication with `<MIZ_ACTION>...</MIZ_ACTION>` delimiters.
@@ -58,7 +63,7 @@ Phase 2 extends the MIZ-UAB Phase 1 foundations with core infrastructure improve
 
 **Files**:
 - `src/model-adapters/level3.ts` — Full Level 3 implementation
-- `tests/test-level3-adapter.ts` — 15+ unit tests
+- `tests/level3-adapter.test.ts` — 4 unit tests
 
 ### Stream 2: Tool Registry MCP Integration
 
@@ -149,14 +154,14 @@ Phase 2 extends the MIZ-UAB Phase 1 foundations with core infrastructure improve
 
 | # | Criterion | Status |
 |---|-----------|--------|
-| 1 | Model Adapter Level 2: JSON-mode prompt generation functional | Not started |
-| 2 | Model Adapter Level 3: Text-only protocol with `<MIZ_ACTION>` delimiters | Not started |
-| 3 | Tool Registry: MCP integration with schema normalization | Not started |
-| 4 | Universal Action Protocol: Deployed across all provider adapters | Not started |
-| 5 | Policy Engine: Broker integration with approval workflow hooks | Not started |
-| 6 | Argument Validator: Production enhancements with caching/middleware | Not started |
-| 7 | All Phase 1 tests still pass (48/48) | ✅ Verified |
-| 8 | Documentation for Phase 2 deliverables completed | Not started |
+| 1 | Model Adapter Level 2: JSON-mode prompt generation functional | Implemented; 5 targeted tests pass |
+| 2 | Model Adapter Level 3: Text-only protocol with `<MIZ_ACTION>` delimiters | Implemented; 4 targeted tests pass |
+| 3 | Tool Registry: MCP integration with schema normalization | Source present; repository MCP integration tests pass; dedicated Phase 2 sign-off pending |
+| 4 | Universal Action Protocol: Deployed across all provider adapters | Partially evidenced; universal provider-wide deployment not verified |
+| 5 | Policy Engine: Broker integration with approval workflow hooks | Broker approval source present; full acceptance mapping pending |
+| 6 | Argument Validator: Production enhancements with caching/middleware | Caching and batch validation implemented; complete middleware acceptance not verified |
+| 7 | Current repository test suite | 243/243 passed across 29 files (2026-12-26); not Phase 2-only |
+| 8 | Documentation for Phase 2 deliverables completed | Documentation corrected; Phase 2 acceptance sign-off remains pending |
 
 ## Constraints Preserved
 
@@ -171,7 +176,7 @@ Phase 2 extends the MIZ-UAB Phase 1 foundations with core infrastructure improve
 
 ## Phase 2 Dependencies
 
-- ✅ Phase 1 complete (all 48 tests passing, all deliverables verified)
+- ✅ Phase 1 complete (Phase 1 foundation exists; historical 48-test count is obsolete)
 - ✅ Model Adapter Level 1 interface (phase 1 deliverable)
 - ✅ Tool Registry with 9 ApprovalClass schemas (phase 1 deliverable)
 - ✅ Universal Action Protocol v1.0 (phase 1 deliverable)
@@ -186,9 +191,9 @@ Phase 2 extends the MIZ-UAB Phase 1 foundations with core infrastructure improve
 - [ ] Universal Action Protocol: Deployed across all provider adapters
 - [ ] Policy Engine: Broker integration with approval workflow hooks
 - [ ] Argument Validator: Production enhancements with caching/middleware
-- [ ] All 48 Phase 1 tests still pass
+- [ ] Current repository-wide tests pass (243 tests; see dated validation result)
 - [ ] Documentation for Phase 2 deliverables completed
-- [ ] Zero constraint violations (all Phase 1 constraints preserved)
+- [ ] Constraint preservation audit (not yet re-verified)
 
 ---
-*Phase 2 roadmap for MIZ-UAB Architecture Audit. Builds on verified Phase 1 foundations.*
+*Phase 2 roadmap for MIZ-UAB Architecture Audit. Status reflects repository evidence as of 2026-12-26; Phase 2 is not formally signed off complete.*

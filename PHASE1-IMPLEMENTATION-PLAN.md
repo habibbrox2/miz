@@ -1,5 +1,7 @@
 # MIZ-UAB Implementation Plan — Phase 1: Foundation
 
+> **Status note (2026-12-26):** This file remains the original Phase 1 implementation plan. Its unchecked items are historical planning records, not a current Phase 2 status. Current repository-wide validation is 243 tests across 29 files (all passing) and `tsc --noEmit` passes. Phase 2 is partially verified; see `PHASE2-ROADMAP.md` for the current acceptance status.
+
 ## Overview
 Phase 1 establishes the foundational infrastructure for the MIZ Universal Agent Bridge (UAB), requiring 4-6 weeks with the following objectives:
 

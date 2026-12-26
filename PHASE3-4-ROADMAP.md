@@ -5,18 +5,18 @@
 - **Created**: 2026-12-25
 - **Scope**: Phases 3 & 4 of MIZ-UAB Architecture Audit
 - **Working Directory**: `F:\Development\Tools\MIZ`
-- **Prerequisites**: Phase 1-2 complete (81/81 tests passing, zero constraint violations)
+- **Prerequisites**: Phase 1 foundation available; Phase 2 acceptance is partially verified and must pass its documented gate before Phase 3 starts
 - **Status**: Ready for planning — execution to follow
 
 ## 1. Overview
 
-This roadmap covers the remaining Phases 3 and 4 of the MIZ-UAB Architecture Audit, building directly on the verified Phase 1-2 foundations.
+This roadmap covers the remaining Phases 3 and 4 of the MIZ-UAB Architecture Audit, building on the Phase 1 foundation; Phase 2 must pass its acceptance gate first.
 
 ### 1.1 Phase Summary
 
 | Phase | Focus | Estimated Duration | Prerequisites |
 |-------|-------|-------------------|---------------|
-| **Phase 3** | Enterprise Integration | 4-5 weeks | Phase 1-2 complete (all deliverables verified) |
+| **Phase 3** | Enterprise Integration | 4-5 weeks | Phase 1-2 acceptance gate passed (not yet confirmed as of 2026-12-26) |
 | **Phase 4** | Production Deployment | 5-6 weeks | Phase 3 complete |
 
 ### 1.2 Success Metrics (Cumulative: Phases 1-4)
@@ -209,11 +209,11 @@ This roadmap covers the remaining Phases 3 and 4 of the MIZ-UAB Architecture Aud
 
 **Must complete before starting Phase 3**:
 
-- [ ] All 81 Phase 1-2 unit tests passing ✅ (VERIFIED)
-- [ ] Zero constraint violations across Phases 1-2 ✅ (VERIFIED)
+- [x] Current repository-wide suite: 243 tests passed across 29 files (2026-12-26); not a Phase 1-2-only count
+- [ ] Re-audit constraint preservation across Phases 1-2 before Phase 3
 - [ ] All documentation complete and reviewed ✅ (VERIFIED)
-- [ ] Constraints verified and preserved ✅ (VERIFIED)
-- [ ] Architecture diagram reviewed and approved ✅ (VERIFIED)
+- [ ] Re-verify constraint preservation before Phase 3
+- [ ] Architecture diagram review and approval
 
 **Gate criteria**: All 5 validation items must be confirmed before Phase 3 initiation.
 
@@ -238,11 +238,11 @@ This roadmap covers the remaining Phases 3 and 4 of the MIZ-UAB Architecture Aud
 ```
 Phase 1: Foundation          Weeks 1-4     (COMPLETE ✅)
    • Git repo, model adapters, protocol, registry, policy, validator
-   • 48 unit tests, 3 documentation files
+   • Phase 1 historical baseline; old 48-test count is not the current suite total
 
-Phase 2: Core Infrastructure Weeks 5-6    (COMPLETE ✅)
+Phase 2: Core Infrastructure Weeks 5-6    (PARTIALLY VERIFIED)
    • Level 2 (JSON mode), Level 3 (MIZ_ACTION), broker, MCP integration
-   • 28 new unit tests, PHASE1-2-IMPLEMENTATION-PLAN.md
+   • Level 2/3 targeted tests (9 total); other Phase 2 acceptance mapping pending
 
 Phase 3: Enterprise Integration Weeks 7-10
    • Enterprise policy engine, RBAC, audit logging, SSO, risk scoring
@@ -338,11 +338,11 @@ F:\Development\Tools\MIZ\
 │   └── performance/
 │       └── performance-benchmarks.ts       # Benchmarks (Phase 4)
 └── tests/
-    ├── test-level1-adapter.ts              # 15 Level 1 tests
+    ├── level1-adapter.test.ts              # 15 Level 1 tests
     ├── test-tool-registry.ts               # 16 Registry tests
     ├── test-argument-validator.ts          # 17 Validator tests
-    ├── test-level2-adapter.ts              # 15+ Level 2 tests
-    ├── test-level3-adapter.ts              # 18+ Level 3 tests
+    ├── level2-adapter.test.ts              # 5 Level 2 tests
+    ├── level3-adapter.test.ts              # 4 Level 3 tests
     ├── test-enterprise-policy.ts           # 25 Enterprise policy (Phase 3)
     ├── test-rbac-module.ts                 # 20 RBAC (Phase 3)
     ├── test-audit-logger.ts                # 15 Audit logging (Phase 3)
@@ -382,7 +382,7 @@ F:\Development\Tools\MIZ\
 ### C. Implementation Checklist (Phases 3-4)
 
 **Phase 3 Entry Criteria** (all must be confirmed):
-- [ ] All 81 Phase 1-2 tests passing ✅
+- [ ] All 243 repository-wide tests (not phase-specific) passing ✅
 - [ ] Zero constraint violations ✅
 - [ ] All Phase 1-2 documentation reviewed ✅
 - [ ] Enterprise policy requirements gathered from stakeholders
@@ -406,11 +406,11 @@ F:\Development\Tools\MIZ\
 
 - **Project**: MIZ-UAB Architecture Audit
 - **Working Directory**: `F:\Development\Tools\MIZ`
-- **Phase 1-2 Lead**: Lead agent (this session) — verified complete
+- **Phase 1-2 Lead**: Phase 2 acceptance sign-off remains pending
 - **Phase 3 Planning**: Architecture team — to be assigned
 - **Phase 4 Planning**: DevOps/Platform team — to be assigned
 - **Documentation**: All deliverables documented in PHASE3-4-ROADMAP.md
 - **Support**: Review test outputs and source files for troubleshooting
 
 ---
-*This roadmap covers the remaining Phases 3-4 of the MIZ-UAB Architecture Audit, building on verified Phase 1-2 foundations. All Phase 1-2 deliverables confirmed complete with 81/81 tests passing and zero constraint violations. Phases 3-4 plan is ready for stakeholder review and execution planning.*
+*This roadmap covers the remaining Phases 3-4 of the MIZ-UAB Architecture Audit, building on verified Phase 1-2 foundations. Phase 1-2 acceptance has not been fully signed off; see current evidence-based status in DELIVERABLES-SUMMARY.md. Phases 3-4 plan is ready for stakeholder review and execution planning.*

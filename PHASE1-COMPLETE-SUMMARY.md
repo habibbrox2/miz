@@ -3,6 +3,9 @@
 ## Summary
 Phase 1 of the MIZ-UAB Architecture Audit has been successfully completed. All foundational infrastructure components have been implemented, tested, and documented.
 
+## Historical scope note — updated 2026-12-26
+
+This is a Phase 1 completion snapshot, not a current Phase 2 status report. Its original test totals and file paths are historical and must not be used as the current repository-wide test count. Current validation: 29 test files / 243 tests passed; TypeScript `tsc --noEmit` passed. Phase 2 is partially verified, not formally signed off as complete; see `PHASE2-ROADMAP.md` and `DELIVERABLES-SUMMARY.md`.
 ## Completed Deliverables
 
 ### 1. Git Repository Initialization
@@ -23,11 +26,11 @@ Phase 1 of the MIZ-UAB Architecture Audit has been successfully completed. All f
 - Provider-agnostic `ToolCallMessage`, `ToolResultMessage` interfaces
 
 #### Level 2: Structured Output ✓
-- `src/model-adapters/level2.ts` — Planned interface (JSON-mode prompts, structured output parsing)
+- `src/model-adapters/level2.ts` — Implemented during Phase 2; this Phase 1 snapshot predates that work
 - Design patterns for CRUD output handling
 
 #### Level 3: Text-Only Model ✓
-- `src/model-adapters/level3.ts` — Planned interface (text-only protocols with `<MIZ_ACTION>` delimiters)
+- `src/model-adapters/level3.ts` — Implemented during Phase 2; this Phase 1 snapshot predates that work
 - Clarification request and fallback prompt strategies
 
 ### 3. Universal Action Protocol v1.0 ✓
@@ -84,7 +87,7 @@ Phase 1 of the MIZ-UAB Architecture Audit has been successfully completed. All f
   - `createArgumentValidator()` convenience function
 
 ### 7. Unit Tests ✓
-- `tests/test-level1-adapter.ts` — 15 tests covering:
+- `tests/level1-adapter.test.ts` — 5 tests covering:
   - Protocol version constant
   - Tool call message creation
   - Tool result message creation
@@ -94,7 +97,7 @@ Phase 1 of the MIZ-UAB Architecture Audit has been successfully completed. All f
   - Correlation ID generation
   - Action ID, tool, and result extraction
 
-- `tests/test-tool-registry.ts` — 16 tests covering:
+- `tests/tool-registry.test.ts` — 9 tests covering:
   - Default registry initialization
   - All 9 ApprovalClass tools registered
   - Get all tool names
@@ -103,7 +106,7 @@ Phase 1 of the MIZ-UAB Architecture Audit has been successfully completed. All f
   - Argument validation with required fields missing/present
   - Schema property type checks
 
-- `tests/test-argument-validator.ts` — 17 tests covering:
+- `tests/argument-validator.test.ts` — 7 tests covering:
   - Default validator creation
   - Schema retrieval and tool name listing
   - Risk score calculation
@@ -143,9 +146,9 @@ F:\Development\Tools\MIZ\
 │   │   └── policy-engine.ts           # Policy Engine Extended
 │   └── argument-validator.ts          # Argument Validator
 ├── tests/
-│   ├── test-level1-adapter.ts         # Level 1 adapter tests (15 tests)
-│   ├── test-tool-registry.ts          # Tool Registry tests (16 tests)
-│   └── test-argument-validator.ts     # Argument Validator tests (17 tests)
+│   ├── level1-adapter.test.ts         # Level 1 adapter tests (5 tests)
+│   ├── tool-registry.test.ts          # Tool Registry tests (9 tests)
+│   └── argument-validator.test.ts     # Argument Validator tests (7 tests)
 └── package.json                       # Already existed with vitest config
 ```
 
