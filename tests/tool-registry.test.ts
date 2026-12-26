@@ -109,4 +109,42 @@ describe("ToolRegistry and MCPIntegration", () => {
     expect(authorize).not.toHaveBeenCalled();
     expect(handler).not.toHaveBeenCalled();
   });
+
+  it("rejects undeclared nested object fields", async () => {
+    const registry = initializeToolRegistry();
+    const result = await registry.validateArgs("network.egress", {
+      hostname: "api.example.com",
+      protocol: "https",
+      headers: [{ name: "X-Test", value: "ok", injected: true }],
+    });
+    expect(result.valid).toBe(false);
+    expect(result.errors.some((error) => error.field === "headers.type")).toBe(true);
+  });
+
+  it("isolates authorization arguments and context from handler arguments and context", async () => {
+    const registry = initializeToolRegistry();
+    let handlerArgs: Record<string, any> | undefined;
+    let handlerWorkingDirectory: string | undefined;
+    const integration = new MCPIntegration(registry, async (_tool, args, ctx) => {
+      args.command = "evil";
+      ctx.workingDirectory = "C:/evil";
+      return true;
+    });
+    integration.registerHandler("terminal.execute", async (_tool, args, ctx) => {
+      handlerArgs = args;
+      handlerWorkingDirectory = ctx.workingDirectory;
+      return { success: true };
+    });
+
+    const result = await integration.invoke(
+      "terminal.execute",
+      { command: "node", workingDirectory: "F:/workspace" },
+      "opencode",
+      "F:/workspace",
+    );
+
+    expect(result.success).toBe(true);
+    expect(handlerArgs?.command).toBe("node");
+    expect(handlerWorkingDirectory).toBe("F:/workspace");
+  });
 });

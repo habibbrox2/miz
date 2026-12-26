@@ -1,5 +1,30 @@
 # MIZ Release Notes
 
+## v0.3.0 (2026-12-25)
+
+**Universal Agent Bridge and enterprise security modules**
+
+### What's new
+
+- Universal Agent Bridge modules: universal action protocol, normalized tool registry, argument validator, Level 1/2/3 model adapters, multi-provider adapter deployment, OpenCode Desktop presentation adapter, and MCP broker integration.
+- Enterprise security modules: multi-tenant enterprise policy engine, RBAC, identity provider integration, cross-project policy isolation, risk scoring, audit logger, telemetry, disaster-recovery metadata registry, and performance helpers.
+- Security hardening: default-deny authorization for MCP handler invocation, immutable approval context, defensive schema/validation snapshots, fail-closed token and backup verification, explicit model-provider failover only, and secret redaction in prompts and audit records.
+- OpenCode plugin: recognize normalized MIZ queue tool names.
+- Packaging: npm tarball now includes all compiled `dist/src` modules, including the new UAB and security modules. Package version is `0.3.0`.
+- Documentation: resolved a leftover merge conflict in the GitHub Pages deployment guide and updated the test, security, and release reports.
+
+### Verification
+
+- `pnpm lint` (`tsc --noEmit`): pass
+- `pnpm build` (`tsc`): pass
+- `pnpm test`: 29 files, 243 tests passed, 0 failed
+- `git diff --check`: pass
+- `npm pack --dry-run`: 252 files, all new modules included
+
+### Operational limits
+
+The UAB and enterprise modules are hardened module-level APIs. Identity verification, backup storage, durable audit, and broker authorization require injected production adapters. See `docs/known-limitations.md` and `docs/reviews/MIZ-UAB-Security-Review-2026-12-25.md`.
+
 ## MVP Release (initial)
 
 **MIZ — AI Development Blueprint & Orchestration System**

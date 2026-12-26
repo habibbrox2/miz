@@ -73,7 +73,7 @@ async function main() {
   });
 
   const server = new Server(
-    { name: "miz", version: "0.2.0" },
+    { name: "miz", version: "0.3.0" },
     { capabilities: { tools: {} } },
   );
 
